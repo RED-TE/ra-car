@@ -1,7 +1,7 @@
 {
   "source_repository": "RECAREA/recar_app",
   "source_commit": "4b0498df0e63aa2c8bbae66e59e1c9a31037e7b0",
-  "web_source_patch_sha256": "dc5b41967bfda17f31b08feded0555b7d87e33351674a011ee8162f66cf3648f",
+  "web_source_patch_sha256": "744a874b91f7da40f496637eb10a2d33247cce24701491bcc57d22fac7dbb1b9",
   "vehicle_images": [
     {
       "asset": "assets/cars/Genesis/GV70_360.png",
@@ -12,7 +12,7 @@
       "sha256": "047691aaedc2d93eb51317397743f4da736ffb4bbc1a7e41d29640753c642b4f"
     }
   ],
-  "build_id": "web-gv70-image-20261109",
+  "build_id": "web-catalog-first-load-12ef2219",
   "target": "https://recarplan.com/app/",
   "base_path": "/app/",
   "api_base_url": "https://api.recarplan.com",
@@ -20,10 +20,10 @@
   "native_app_modified": false,
   "validation": "See docs/app-web-new3-catalog-20261015.md and docs/app-web-speed-documents-20261015.md; local evidence is not deployment proof",
   "sha256": {
-    "index.html": "3890075c9a7b3c9659951a958d23f5de65e58cde01c54694022b5811d535a782",
-    "flutter_bootstrap.js": "d7e449668e99aa875b5ba591c8bd41dc4d3885b0cf2a3da175c12dd668776e9c",
+    "index.html": "1ae6de2f10487439c4ff2d11446cdf581cbc8c7a58192ad12b1766951b600a24",
+    "flutter_bootstrap.js": "2419b73c20eb659ae50c8088a44503c95cc52cb49d6063914b9978b34cbdcbb1",
     "flutter_service_worker.js": "a131df5ca46154cc4eb79044f7f5a14029c2f8bfccf8cef34e3ec3b5a9f5a88c",
-    "main.dart.js": "10dfa7eb489c08e31279ad7e85614862ee57f8420251c397d77d52e649fb6de0",
+    "main.dart.js": "cd4ffc12c8c231b520a9380d1bdd7429d3265f4d04243d41cefecd276dee0edd",
     "assets/FontManifest.json": "e2d22b7e9de65becff9e0cacd83496d37c01d8e9ca62087cee6616ecadee7db7",
     "assets/AssetManifest.bin.json": "55331656a6b554397557ac21beeb23e015b64dcf3c7e02c9f240e9be19847184"
   }
