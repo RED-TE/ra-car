@@ -16,6 +16,6 @@ jobs:
         with:
           node-version: 22
       - name: Compare the published app and vehicle images to this commit
-        run: node tools/verify-published-app.cjs
+        run: node tools/verify-published-app.cjs --separate-homepage
       - name: Confirm existing Crew routes and session version
         run: node tools/verify-crew-production.cjs --expect-local

@@ -87,7 +87,7 @@ jobs:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Verify published app and vehicle image hashes
-        run: node tools/verify-published-app.cjs
+        run: node tools/verify-published-app.cjs --separate-homepage
 
       - name: Record Pages failure status without credentials
         if: failure() && steps.deployment.outcome == 'failure'
