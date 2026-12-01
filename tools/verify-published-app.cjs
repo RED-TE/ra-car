@@ -6,7 +6,7 @@ const path = require("node:path");
 const digest = value => crypto.createHash("sha256").update(value).digest("hex");
 const metadataKeys = ["build_id", "source_commit", "web_source_patch_sha256", "base_path", "sha256", "vehicle_images"];
 
-function htmlEntry(html, relative, buildId) {
+function htmlEntry(html, relative, buildId, separateHomepage = false) {
   const fail = part => { throw new Error(`HTML entry mismatch: ${relative} (${part})`); };
   if (typeof html !== "string") fail("missing local HTML");
   const elements = [];
@@ -25,6 +25,14 @@ function htmlEntry(html, relative, buildId) {
     elements.push({ tag, attrs, body: match[3] || "", index: match.index });
   }
   const named = (value, name) => (value || "").split(/[?#]/)[0].split("/").at(-1) === name;
+  if (relative === "/" && separateHomepage) {
+    const scripts = elements.filter(item => item.tag === "script");
+    const homepage = scripts.filter(item => item.attrs.src === "/apptest/js/app.js");
+    if (homepage.length !== 1 || (homepage[0].attrs.type || "").toLowerCase() !== "module" ||
+        Object.hasOwn(homepage[0].attrs, "nomodule") || elements.some(item => item.tag === "base") ||
+        scripts.some(item => named(item.attrs.src, "flutter_bootstrap.js"))) fail("homepage module");
+    return;
+  }
   const executable = item => !Object.hasOwn(item.attrs, "nomodule") &&
     ["", "text/javascript", "application/javascript"].includes((item.attrs.type || "").toLowerCase());
   const bases = elements.filter(item => item.tag === "base");
@@ -46,9 +54,9 @@ function htmlEntry(html, relative, buildId) {
   };
 }
 
-async function verify({ expected, rootHtml, appHtml, origin = "https://recarplan.com" }) {
+async function verify({ expected, rootHtml, appHtml, origin = "https://recarplan.com", separateHomepage = false }) {
   assert.equal(expected.base_path, "/app/", "unexpected app base path");
-  const htmlSources = { "/": rootHtml, "/app/": appHtml };
+  const htmlSources = separateHomepage ? { "/app/": appHtml } : { "/": rootHtml, "/app/": appHtml };
   const htmlContracts = Object.fromEntries(Object.entries(htmlSources)
     .map(([relative, html]) => [relative, htmlEntry(html, relative, expected.build_id)]));
   if (digest(appHtml) !== expected.sha256["index.html"]) throw new Error("local app HTML hash mismatch");
@@ -56,7 +64,7 @@ async function verify({ expected, rootHtml, appHtml, origin = "https://recarplan
     // Static hosts may redirect index.html to the canonical directory entry.
     ...Object.entries(expected.sha256).map(([name, sha256]) => ({ path: name === "index.html" ? "/app/" : `/app/${name}`, sha256 })),
     ...expected.vehicle_images.map(image => ({ path: `/app/assets/${image.asset}`, sha256: image.sha256 })),
-    { path: "/", sha256: digest(rootHtml) },
+    ...(!separateHomepage ? [{ path: "/", sha256: digest(rootHtml) }] : []),
   ];
   for (const target of targets) {
     assert.match(target.sha256, /^[a-f0-9]{64}$/);
@@ -94,6 +102,7 @@ async function verify({ expected, rootHtml, appHtml, origin = "https://recarplan
       }
     } else if (digest(bytes) !== target.sha256) throw new Error(`hash mismatch: ${target.path}`);
   }
+  if (separateHomepage) htmlEntry((await read("/")).toString("utf8"), "/", expected.build_id, true);
   return { build_id: expected.build_id, checked };
 }
 
@@ -103,6 +112,7 @@ if (require.main === module) {
     expected: JSON.parse(fs.readFileSync(path.join(root, "app/release.json"), "utf8")),
     rootHtml: fs.readFileSync(path.join(root, "index.html"), "utf8"),
     appHtml: fs.readFileSync(path.join(root, "app/index.html"), "utf8"),
+    separateHomepage: process.argv.includes("--separate-homepage"),
   }).then(result => console.log(JSON.stringify(result, null, 2))).catch(error => {
     // Only our path/HTTP/hash diagnostics are emitted, never remote response bodies.
     console.error(`Published app verification failed: ${error.message}`);

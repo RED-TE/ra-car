@@ -6,6 +6,7 @@ const { test } = require("node:test");
 const digest = value => crypto.createHash("sha256").update(value).digest("hex");
 const appHtml = '<!doctype html><html><head><base href="/app/"><link rel="preload" href="main.dart.js?build=synthetic-release" as="script"></head><body><script src="flutter_bootstrap.js?build=synthetic-release" async></script></body></html>';
 const rootHtml = appHtml.replace('<script src=', '<script data-recar-entry-migration>window.syntheticMigration = "keep-referral";</script><script src=');
+const separateHomepageHtml = '<!doctype html><html><body><script src="/apptest/js/app.js" type="module"></script></body></html>';
 
 async function fixture(t, modify = () => {}) {
   const files = new Map([
@@ -64,6 +65,31 @@ test("an old release fails before fetching any application or vehicle files", as
   const { verify } = require("../tools/verify-published-app.cjs");
   await assert.rejects(verify(input), /release metadata mismatch/);
   assert.equal(input.requests.length, 1);
+});
+
+test("a split deployment verifies the Flutter app and the separate live homepage", async t => {
+  const input = await fixture(t, files => files.set("/", Buffer.from(separateHomepageHtml)));
+  const { verify } = require("../tools/verify-published-app.cjs");
+  const result = await verify({ ...input, separateHomepage: true });
+  assert.equal(result.build_id, "synthetic-release");
+  assert.deepEqual(result.checked.map(row => row.path), [
+    "/app/release.json", "/app/", "/app/main.dart.js",
+    "/app/assets/assets/cars/Genesis/GV70_360.png",
+    "/app/assets/assets/cars/Genesis/gv70_verified.png",
+    "/",
+  ]);
+});
+
+test("a split deployment rejects the old Flutter homepage or an inert homepage script", async t => {
+  const { verify } = require("../tools/verify-published-app.cjs");
+  for (const html of [
+    rootHtml,
+    separateHomepageHtml.replace('type="module"', 'type="text/plain"'),
+    separateHomepageHtml.replace('<script ', '<!-- <script ').replace('</script>', '</script> -->'),
+  ]) {
+    const input = await fixture(t, files => files.set("/", Buffer.from(html)));
+    await assert.rejects(verify({ ...input, separateHomepage: true }), /HTML entry mismatch: \/ \(homepage module\)/);
+  }
 });
 
 test("a stale legacy vehicle photo fails even when the release metadata and new photo are correct", async t => {
