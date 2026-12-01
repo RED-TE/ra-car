@@ -21349,3 +21349,114 @@ diff --git a/app/test/web_selection_terms_ui_test.dart b/app/test/web_selection_
        .toString();
  }
  
+--- a/app/lib/services/vehicle_api.dart
++++ b/app/lib/services/vehicle_api.dart
+@@ -97,6 +97,7 @@
+   ///
+   /// - 캐시 허용 (TTL 5분): 동일 파라미터 요청은 캐시에서 반환
+   /// - forceRefresh=true 시 캐시 무시하고 서버에서 최신 데이터 요청
++  /// - 화면에서 목록과 버전 조회 순서를 제어할 때는 refreshCatalogBeforeFetch=false
+   static Future<VehicleListResponse> fetchVehicles({
+     String? query,
+     String? brand,
+@@ -122,6 +123,7 @@
+     int page = 1,
+     int size = 20,
+     bool forceRefresh = false,
++    bool refreshCatalogBeforeFetch = true,
+   }) async {
+     // 캐시 키: 파라미터 조합
+     final normalizedProductType = productType == null ||
+@@ -131,7 +133,7 @@
+     if (normalizedProductType != RentalOnlyPolicy.productType) {
+       throw const QuoteConditionsUnverified('RENTAL_ONLY');
+     }
+-    await refreshCatalog();
++    if (refreshCatalogBeforeFetch) await refreshCatalog();
+     final catalogGeneration = _catalogGeneration;
+     final normalizedCategories = categories
+         .map((value) => value.trim().toUpperCase())
+--- a/app/lib/screens/vehicle_list_screen.dart
++++ b/app/lib/screens/vehicle_list_screen.dart
+@@ -147,9 +147,12 @@
+       return;
+     }
+     await VehicleApi.refreshCatalog();
+-    if (_visibleCatalogGeneration != VehicleApi.catalogGeneration &&
+-        mounted && !_isInitialLoading && !_isLoadingMore) {
+-      _loadVehicles();
++    if (mounted &&
++        ModalRoute.of(context)?.isCurrent == true &&
++        _visibleCatalogGeneration != VehicleApi.catalogGeneration &&
++        !_isInitialLoading &&
++        !_isLoadingMore) {
++      _loadVehicles(retainVisible: true);
+     }
+   }
+ 
+@@ -417,7 +420,7 @@
+         _serverSortParam(),
+       ].join('|');
+ 
+-  void _loadVehicles() {
++  void _loadVehicles({bool retainVisible = false}) {
+     final requestKey = _firstPageRequestKey();
+     if (_isInitialLoading && _activeFirstPageRequestKey == requestKey) {
+       return;
+@@ -425,7 +428,7 @@
+     _activeFirstPageRequestKey = requestKey;
+     final requestGeneration = ++_requestGeneration;
+     setState(() {
+-      _items.clear();
++      if (!retainVisible) _items.clear();
+       _page = 1;
+       _hasMore = true;
+       _isInitialLoading = true;
+@@ -441,12 +444,13 @@
+     if (_isLoadingMore) return;
+     if (page > 1) setState(() => _isLoadingMore = true);
+     try {
+-      await VehicleApi.refreshCatalog();
++      // Let the first page render before checking its catalog revision.
++      if (page > 1) await VehicleApi.refreshCatalog();
+       if (!mounted || generation != _requestGeneration) return;
+       final catalogGeneration = VehicleApi.catalogGeneration;
+       if (page > 1 && _visibleCatalogGeneration != catalogGeneration) {
+         // Never append a page from a new catalog to an old first page.
+-        _loadVehicles();
++        _loadVehicles(retainVisible: true);
+         return;
+       }
+       final res = await VehicleApi.fetchVehicles(
+@@ -470,8 +474,14 @@
+         lowCreditOkOnly: _activeFilter?.lowCreditOkOnly ?? false,
+         page: page,
+         size: 20,
++        refreshCatalogBeforeFetch: false,
+       ).timeout(const Duration(seconds: 14));
+       if (!mounted || generation != _requestGeneration) return;
++      if (catalogGeneration != VehicleApi.catalogGeneration) {
++        _activeFirstPageRequestKey = null;
++        _loadVehicles(retainVisible: true);
++        return;
++      }
+       setState(() {
+         if (page == 1) {
+           _items.clear();
+@@ -487,6 +497,7 @@
+         _isLoadingMore = false;
+         if (page == 1) _activeFirstPageRequestKey = null;
+       });
++      if (page == 1) unawaited(_checkCatalog());
+     } catch (e) {
+       if (!mounted || generation != _requestGeneration) return;
+       setState(() {
+@@ -827,7 +838,7 @@
+             const SliverToBoxAdapter(child: SizedBox(height: 16)),
+ 
+             // ─── Vehicle list ─────────────────────────────────────────
+-            if (_isInitialLoading)
++            if (_isInitialLoading && items.isEmpty)
+               SliverPadding(
+                 padding: const EdgeInsets.symmetric(
+                   horizontal: AppSpacing.screenHorizontal,
