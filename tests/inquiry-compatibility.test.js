@@ -19,7 +19,9 @@ test("the new inquiry entry and existing steps have separate documents", () => {
   assert.doesNotMatch(steps, /\/inquiry\/showroom\//);
   const entry = fs.readFileSync(path.join(root, "inquiry/index.html"), "utf8");
   assert.match(entry, /id="lpCarInput"/);
-  assert.match(entry, /\/inquiry\/showroom\/runtime\.mjs/);
+  assert.match(entry, /\/inquiry\/campaign\.mjs/);
+  const original = fs.readFileSync(path.join(root, "inquiry/showroom.html"), "utf8");
+  assert.match(original, /\/inquiry\/showroom\/runtime\.mjs/);
   assert.doesNotMatch(entry, /빠르게 고르기|id="lpCars"|landing-runtime\.mjs/);
 });
 
