@@ -124,6 +124,59 @@ test.beforeEach(async ({ page, api }) => {
   });
 });
 
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`campaign keeps the input front and center at ${viewport.width}px`, async ({ page, api }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(`/inquiry/?brand=기아&model=쏘렌토&ref=${referral}&name=PRIVATE&phone=01000000000`);
+    const form = page.getByRole("form", { name: "장기렌트 견적 상담 입력" });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/특별한 견적,.*한 번에 비교하세요/);
+    await expect(form.getByLabel("차종")).toHaveValue("기아 쏘렌토");
+    await expect(form.getByLabel("이름")).toHaveValue("");
+    await expect(form.getByLabel("연락처")).toHaveValue("");
+    for (const field of ["차종", "이름", "연락처"]) await expect(form.getByLabel(field)).toBeInViewport();
+    const home = new URL(await page.getByRole("link", { name: "리카 메인" }).getAttribute("href"));
+    expect(home.href).toBe(`https://recarplan.com/?ref=${referral}`);
+    await form.getByLabel("이름").fill(name);
+    await form.getByLabel("연락처").fill(phone);
+    await form.getByRole("checkbox").nth(0).check();
+    await form.getByRole("checkbox").nth(1).check();
+    await form.getByRole("button", { name: "견적 상담 요청" }).click();
+    await expect(form.getByRole("status")).toContainText("미리보기");
+    expect(api.posts).toHaveLength(0);
+    await noOverflow(page);
+  });
+}
+
+test("campaign live branch uses the official request once with a verified receipt", async ({ page, api, baseURL }) => {
+  await page.route("https://recarplan.com/**", async route => {
+    const url = new URL(route.request().url());
+    if (route.request().method() !== "GET" ||
+        !["/inquiry/", "/inquiry/campaign.css", "/inquiry/campaign.mjs", "/inquiry/catalog.mjs", "/inquiry/showroom/contract.mjs"].includes(url.pathname) &&
+        !url.pathname.startsWith("/assets/inquiry-campaign/")) {
+      throw new Error(`Unexpected campaign fixture request: ${url.pathname}`);
+    }
+    const response = await route.fetch({ url: new URL(url.pathname, baseURL).href, maxRedirects: 0 });
+    return route.fulfill({ response });
+  });
+  await page.goto(`https://recarplan.com/inquiry/?ref=${referral}`);
+  const form = page.getByRole("form", { name: "장기렌트 견적 상담 입력" });
+  await form.getByLabel("차종").fill("기아 쏘렌토");
+  await form.getByLabel("이름").fill(name);
+  await form.getByLabel("연락처").fill(phone);
+  await form.getByRole("checkbox").nth(0).check();
+  const submit = form.getByRole("button", { name: "견적 상담 요청" });
+  await submit.click();
+  expect(api.posts).toHaveLength(0);
+  await form.getByRole("checkbox").nth(1).check();
+  await submit.click();
+  await expect(form.getByRole("status")).toContainText("상담 신청이 접수됐어요.");
+  expect(api.posts).toHaveLength(1);
+  expect(api.posts[0]).toMatchObject({ vehicle_name: "기아 쏘렌토", referral_code: referral,
+    name, phone: "01000000000", privacy_agreed: true, quoted_monthly_payment: null });
+  await expect(submit).toBeDisabled();
+  await expect(page.locator("#inline-form button")).toBeDisabled();
+});
+
 async function noOverflow(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 }
@@ -151,7 +204,7 @@ for (const width of [320, 375, 1440]) {
     await page.setViewportSize({ width, height: 920 });
     const candidate = api.pages[0].items[0];
     Object.assign(candidate, { image_url: "/showroom-fixture.svg", displayed_product_type: "RENTAL", monthly_payment_product_type: "RENTAL", representative_monthly_price: 350000 });
-    await page.goto(`/inquiry/?ref=${referral}&utm_source=local-test`);
+    await page.goto(`/inquiry/showroom.html?ref=${referral}&utm_source=local-test`);
     await expect(page.getByText("빠르게 고르기", { exact: true })).toHaveCount(0);
     await expect(page.locator(".lp-slide.is-on")).toContainText("350,000");
     await expect(page.locator(".lp-slide.is-on")).toHaveAttribute("href", /\/inquiry\/steps\.html\?.*utm_source=local-test/);
@@ -231,7 +284,7 @@ test("a different vehicle from the taste test opens its contact form", async ({ 
       displayed_product_type: "RENTAL", monthly_payment_product_type: "RENTAL", representative_monthly_price: 350000,
     });
   }
-  await page.goto("/inquiry/");
+  await page.goto("/inquiry/showroom.html");
   await expect(page.locator(".lp-slide.is-on")).toBeVisible();
   await page.locator(".lp-testcta").click();
   for (let question = 1; question <= 12; question++) {
@@ -280,7 +333,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
     await page.screenshot({ path: test.info().outputPath(`landing-${viewport.width}.png`), fullPage: true });
     await page.locator(".promotion-slide.is-current .quote-focus-button").click();
     await expect(page.locator("#lpCarInput")).toBeVisible();
-    await expect(page.locator("#lpHeroStage")).not.toContainText("차량을 불러오고 있어요");
+    await expect(page.locator("#hero-form")).toBeVisible();
     const catalogReadsBeforeSteps = api.reads.filter(url => new URL(url).pathname === "/api/v1/vehicles/").length;
     await page.getByRole("link", { name: "셀프견적" }).click();
     await expect(page.locator('[data-brand="현대"]')).toBeVisible();
@@ -519,7 +572,7 @@ test("a landing vehicle keeps its model and displayed conditions using canonical
   const card = page.locator('.home-vehicle[data-inquiry-brand="기아"][data-inquiry-model="모닝"]').first();
   await expect(card).toBeVisible();
   await card.locator(".vehicle-quote-button").click();
-  await expect(page.locator("#lpPicked")).toContainText("모닝");
+  await expect(page.locator("#lpCarInput")).toHaveValue("기아 모닝");
   await page.getByRole("link", { name: "셀프견적" }).click();
   await step(page, 2);
   const url = new URL(page.url());

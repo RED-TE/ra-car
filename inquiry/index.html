@@ -1,136 +1,114 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-type="service">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RE:CAR 리카 · 신차 무료 상담 · 나에게 맞는 차 찾기</title>
-<meta name="description" content="원하는 차량의 금융사별 조건을 비교 상담받으세요. 12가지 일상 질문으로 나도 몰랐던 자동차 취향을 찾아보세요.">
-<meta property="og:title" content="RE:CAR 리카 · 신차 무료 상담 · 나에게 맞는 차 찾기">
-<meta property="og:description" content="원하는 차량의 금융사별 조건을 비교 상담받으세요. 12가지 일상 질문으로 나도 몰랐던 자동차 취향을 찾아보세요.">
-<meta property="og:image" content="/inquiry/landing-assets/assets/og.png">
-<meta name="theme-color" content="#071233">
-<link rel="icon" href="/inquiry/landing-assets/assets/favicon-64.png">
-<link rel="preconnect" href="https://api.recarplan.com" crossorigin>
-<link rel="stylesheet" href="/inquiry/landing-assets/css/style.css">
-<link rel="stylesheet" href="/inquiry/showroom/landing.css">
-<meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="connect-src https://api.recarplan.com; form-action 'none'">
+  <meta name="theme-color" content="#000314">
+  <title>리카 | 신차 장기렌트 견적 상담</title>
+  <meta name="description" content="희망 차량과 이용 조건에 맞는 장기렌트 견적을 리카에서 비교해 보세요.">
+  <link rel="icon" href="/assets/inquiry-campaign/mark.png">
+  <link rel="stylesheet" href="/inquiry/campaign.css">
+  <script type="module" src="/inquiry/campaign.mjs"></script>
 </head>
-<body data-page="home" class="lp">
-<main id="main">
-  <div class="lp-page lp-app" id="lpApp">
-    <header class="lp-top">
-      <a class="lp-logo" href="https://recarplan.com/" aria-label="RE:CAR 리카 홈"><img src="/inquiry/landing-assets/assets/logo-sm.png" alt="RE:CAR" width="120" height="24"></a>
-      <nav aria-label="바로가기">
-        <a data-site-tel aria-label="전화 상담"><span data-ic="phone"></span></a>
-        <a href="https://recarplan.com/app/" aria-label="리카 앱 열기" title="리카 앱 열기"><span data-ic="arrow"></span></a>
-      </nav>
-    </header>
-
-    <section class="lp-hero" aria-label="추천 차량">
-      <div class="lp-hero__tools">
-        <div class="lp-hero__chip" id="lpHeroChip"></div>
-        <button type="button" class="lp-hero__replay" id="lpHeroReplay" aria-label="배경 다시 재생" title="배경 다시 재생" hidden><span aria-hidden="true">↻</span></button>
-      </div>
-      <div class="lp-hero__stage">
-        <div class="lp-hero__backdrop" aria-hidden="true">
-          <img src="/inquiry/showroom/showroom-floor.jpg" width="1080" height="720" alt="" fetchpriority="high">
-        </div>
-        <div class="lp-hero__slides" id="lpHeroStage"><p class="loading"><span class="spin"></span>차량을 불러오고 있어요</p></div>
-      </div>
-      <div class="lp-dots" id="lpHeroDots"></div>
-      <button type="button" class="lp-hero__cta" id="lpHeroCta" hidden></button>
-      <a class="lp-app-link" href="https://recarplan.com/app/">더 많은 차량 앱에서 보기<span data-ic="arrow" aria-hidden="true"></span></a>
-    </section>
-
-    <!-- 상담 신청: 차종 → 이름 → 연락처 → 필수 동의 -->
-    <aside class="lp-card" id="lpCard" aria-label="빠른 상담 신청">
-      <h1 class="lp-title">장기렌트 상담 신청</h1>
-      <p class="lp-desc">원하는 차와 연락처를 남겨주시면 리카가 조건을 비교해 안내해 드려요.</p>
-
-      <form class="lp-funnel" id="lpFunnel" method="post" data-landing-inquiry="랜딩 빠른 상담" novalidate>
-        <div class="lp-prog" aria-hidden="true"><span><i id="lpBar"></i></span><b id="lpCount">1 / 4</b></div>
-
-        <section class="lp-step" data-step="car">
-          <label class="lp-label" for="lpCarInput">희망 차종<i>*</i></label>
-          <input class="lp-input" id="lpCarInput" name="vehicle" type="text" maxlength="100" autocomplete="off" placeholder="예: 쏘렌토, 그랜저, BMW 5시리즈" required>
-          <button type="button" class="lp-link" id="lpUndecided">차종을 아직 못 정했어요</button>
-        </section>
-
-        <section class="lp-step" data-step="name" hidden>
-          <label class="lp-label" for="lpName">이름<i>*</i></label>
-          <input class="lp-input" id="lpName" name="name" maxlength="100" autocomplete="name" placeholder="이름" required>
-        </section>
-
-        <section class="lp-step" data-step="phone" hidden>
-          <label class="lp-label" for="lpPhone">연락처<i>*</i></label>
-          <input class="lp-input" id="lpPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="휴대폰 번호" required>
-        </section>
-
-        <section class="lp-step" data-step="agree" hidden>
-          <p class="lp-label">필수 동의<i>*</i></p>
-          <div class="lp-consent" data-consent></div>
-        </section>
-
-        <p class="lp-picked" id="lpPicked" hidden></p>
-        <p class="lp-err" id="lpErr" role="alert"></p>
-        <div class="lp-nav">
-          <button type="button" class="lp-back" id="lpBack" hidden>이전</button>
-          <button type="submit" class="lp-next" id="lpNext" disabled>다음</button>
-        </div>
-      </form>
-
-      <div class="lp-done" id="lpDone" hidden></div>
-
-      <button type="button" class="lp-testcta" data-test-open>
-        <span><small>12가지 일상 질문으로 알아보는</small><b>내 취향은 무슨 차를 탈까?</b></span>
-        <em data-ic="arrow"></em>
-      </button>
-    </aside>
-
-    <div class="lp-rest">
-        <div class="lp-banners" id="lpBanners">
-          <button type="button" class="lp-banner lp-banner--test is-on" data-test-open>
-            <span><small>12가지 일상 질문</small><b>내 취향은<br>무슨 차를 탈까?</b></span>
-          </button>
-          <a class="lp-banner" href="https://recarplan.com/landing/#quote">
-            <img src="/inquiry/landing-assets/assets/hero/hero-executive.jpg" alt="" loading="lazy">
-            <span><small>즉시출고</small><b id="lpStockBanner">재고가 있어<br>빨리 받는 차</b></span>
-          </a>
-          <a class="lp-banner" href="https://recarplan.com/landing/#special">
-            <img src="/inquiry/landing-assets/assets/hero/hero-bmw.jpg" alt="" loading="lazy">
-            <span><small>금융사 견적 비교</small><b>같은 차,<br>같은 조건끼리 비교</b></span>
-          </a>
-        </div>
-        <div class="lp-dots lp-dots--center" id="lpBannerDots"></div>
-
-        <div class="lp-grid">
-          <div class="lp-menu">
-            <p class="lp-menu__t">신차 상담</p>
-            <a href="https://recarplan.com/inquiry/steps.html"><img src="/inquiry/landing-assets/assets/icons/quick-all-vehicles.webp" alt=""><span>셀프견적</span><em data-ic="chevR"></em></a>
-            <a href="https://recarplan.com/landing/#compare"><img src="/inquiry/landing-assets/assets/icons/guide-rent-lease.webp" alt=""><span>렌트 · 리스 안내</span><em data-ic="chevR"></em></a>
-            <a href="https://recarplan.com/landing/#quote"><img src="/inquiry/landing-assets/assets/icons/quick-suv.webp" alt=""><span>즉시출고 상담</span><em data-ic="chevR"></em></a>
-          </div>
-          <div class="lp-side">
-            <a class="lp-tile" href="https://recarplan.com/landing/#business"><b>사업자<br>법인 견적</b><img src="/inquiry/landing-assets/assets/icons/guide-business.webp" alt=""></a>
-            <button type="button" class="lp-tile" id="lpFocusForm"><b>빠른 상담</b><img src="/inquiry/landing-assets/assets/icons/quick-quote.webp" alt=""></button>
-          </div>
-        </div>
+<body>
+  <a class="skip" href="#main">본문으로 바로가기</a>
+  <aside class="side" aria-label="리카 안내">
+    <div class="side-heading">
+      <div class="wordmark"><img src="/assets/inquiry-campaign/mark.png" alt="" width="36" height="36"><strong>RE<span>:</span>CAR</strong></div>
+      <p class="side-title">신차 장기렌트 견적</p>
     </div>
-
-    <footer class="lp-foot" id="lpFoot"></footer>
+    <div class="hours side-hours"><span>평일 상담 시간</span><strong>09:00 ~ 18:00</strong></div>
+    <a class="side-contact" href="tel:01065731038"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a12 12 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A17 17 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span><small>리카 고객센터</small><strong>010-6573-1038</strong></span></a>
+  </aside>
+  <nav class="index" aria-label="페이지 바로가기">
+    <a href="#guide"><small>01</small> 견적 안내</a>
+    <a href="#vehicles"><small>02</small> 추천 차량 8종</a>
+    <a href="#makers"><small>03</small> 제조사별 차량</a>
+    <a href="#consult"><small>04</small> 상담 신청</a>
+  </nav>
+  <div class="page">
+    <header class="top">
+      <a class="wordmark" href="https://recarplan.com/" aria-label="리카 홈페이지"><img src="/assets/inquiry-campaign/mark.png" alt="" width="29" height="29"><strong>RE<span>:</span>CAR</strong></a>
+      <a class="top-home" href="https://recarplan.com/">리카 메인 <span aria-hidden="true">↗</span></a>
+      <a class="top-call" href="tel:01065731038"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a12 12 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A17 17 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg> 010-6573-1038</a>
+    </header>
+    <main id="main">
+      <section class="hero" aria-labelledby="headline">
+        <div class="wordmark hero-brand"><img src="/assets/inquiry-campaign/mark.png" alt="" width="41" height="41"><strong>RE<span>:</span>CAR</strong></div>
+        <p class="eyebrow">리카 신차 장기렌트</p>
+        <h1 id="headline">특별한 견적,<br><em>한 번에 비교하세요</em></h1>
+        <p class="hero-copy">원하는 차와 조건으로 월 납입료를 비교해요.</p>
+        <div class="hero-art"><img src="/assets/inquiry-campaign/sorento-side.webp" alt="기아 쏘렌토 측면" width="1000" height="442" fetchpriority="high"></div>
+        <div class="hours hero-hours"><span>평일 상담 시간</span><strong>09:00 ~ 18:00</strong></div>
+        <div id="hero-form"></div>
+      </section>
+      <div class="brand-strip" aria-hidden="true"><div class="brand-track" id="brand-track"></div></div>
+      <section class="section guide" id="guide" aria-labelledby="guide-title">
+        <h2 id="guide-title">견적은 이렇게 받아요</h2>
+        <ol class="steps">
+          <li><span class="step-number" aria-hidden="true">1</span><div><h3>희망 차량을 골라요</h3><p>마음에 둔 차를 고르거나 상담에서 추천받으세요.</p></div></li>
+          <li><span class="step-number" aria-hidden="true">2</span><div><h3>이름과 연락처를 남겨요</h3><p>상담에 필요한 연락처를 입력해 주세요.</p></div></li>
+          <li><span class="step-number" aria-hidden="true">3</span><div><h3>나에게 맞는 견적을 확인해요</h3><p>리카가 희망하시는 조건을 기준으로 안내해 드려요.</p></div></li>
+        </ol>
+        <div class="quote-links">
+          <a class="button outline" id="detailed-quote" href="/inquiry/steps.html">셀프견적</a>
+          <a class="button outline" id="vehicle-test" href="/inquiry/showroom.html">차량 취향 테스트</a>
+        </div>
+      </section>
+      <section class="section lineup" id="vehicles" aria-labelledby="vehicle-title">
+        <h2 id="vehicle-title">추천 차량 8종</h2>
+        <p class="section-copy">마음에 드는 차량을 누르면 상담창에 차종이 입력돼요.</p>
+        <div class="vehicle-grid" id="vehicle-grid"></div>
+      </section>
+      <section class="section makers" id="makers" aria-labelledby="maker-title">
+        <h2 id="maker-title">제조사별 차량</h2>
+        <div class="filters" id="filters" role="group" aria-label="제조사 선택"></div>
+        <p class="sr-only" id="filter-status" aria-live="polite"></p>
+        <div class="maker-grid" id="maker-grid"></div>
+        <a class="button outline" href="https://recarplan.com/app/">리카 차량 더 보기 <span aria-hidden="true">↗</span></a>
+      </section>
+      <section class="section contact" id="consult" aria-labelledby="contact-title">
+        <div class="wordmark"><img src="/assets/inquiry-campaign/mark.png" alt="" width="28" height="28"><strong>RE<span>:</span>CAR</strong></div>
+        <h2 id="contact-title">장기렌트 상담 신청</h2>
+        <p class="section-copy">차종과 연락처를 남겨주세요.</p>
+        <div id="inline-form"></div>
+      </section>
+    </main>
+    <footer class="footer">
+      <a class="wordmark" href="https://recarplan.com/"><img src="/assets/inquiry-campaign/mark.png" alt="" width="24" height="24"><strong>RE<span>:</span>CAR</strong></a>
+      <p>리카오토플랜 · 대표 조홍철 · 사업자등록번호 325-60-00844<br>경기도 부천시 원미구 신흥로 40, 709호</p>
+      <div class="legal-links"><a href="https://recarplan.com/terms.html">이용약관</a><a href="https://recarplan.com/privacy.html">개인정보처리방침</a></div>
+    </footer>
   </div>
-
-  <!-- 상담 칸이 안 보일 때 아래에 붙는 막대 -->
-  <div class="lp-mbar" id="lpMbar" hidden>
-    <button type="button" class="lp-mbar__test" data-test-open>내 차 찾기</button>
-    <button type="button" class="lp-mbar__ask" id="lpMbarAsk">비교 상담 신청하기</button>
-  </div>
-
-  <!-- 12문항 추천 -->
-  <div class="lp-test" id="lpTest" role="dialog" aria-modal="true" aria-label="내 자동차 취향 테스트" hidden></div>
-
-</main>
-
-<script type="module" src="/inquiry/showroom/runtime.mjs"></script>
+  <nav class="bottom-bar" aria-label="빠른 상담" hidden>
+    <div class="bottom-inner">
+      <a class="bottom-call" href="tel:01065731038" aria-label="리카에 전화"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a12 12 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A17 17 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg>전화</a>
+      <button class="button primary" type="button" data-consult><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h8l4 4v13H6zM14 3.5v4h4M9 12h6m-6 4h6"/></svg>상담 신청하기</button>
+    </div>
+  </nav>
+  <dialog id="consult-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title">장기렌트 상담 신청</h2><button type="button" class="close" id="dialog-close" aria-label="상담창 닫기">×</button></div>
+    <p class="dialog-copy">희망 차종과 연락받을 번호를 입력해 주세요.</p>
+    <div id="dialog-form"></div>
+  </dialog>
+  <template id="form-template">
+    <form class="inquiry-form" method="post">
+      <label class="field"><span>차종</span><input id="lpCarInput" name="vehicle" list="available-vehicles" maxlength="100" autocomplete="off" placeholder="예: 기아 쏘렌토"></label>
+      <label class="field"><span>이름 <i aria-hidden="true">*</i></span><input name="name" autocomplete="name" maxlength="80" placeholder="이름 입력" required></label>
+      <label class="field"><span>연락처 <i aria-hidden="true">*</i></span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required></label>
+      <div class="consents">
+        <div><label><input type="checkbox" name="privacy" required> [필수] 개인정보 수집·이용 동의</label><a href="https://recarplan.com/privacy.html" target="_blank" rel="noopener">보기 <span class="sr-only">개인정보 수집·이용</span></a></div>
+        <div><label><input type="checkbox" name="notice" required> [필수] 상담 유의사항 확인</label><a href="https://recarplan.com/terms.html" target="_blank" rel="noopener">보기 <span class="sr-only">상담 유의사항</span></a></div>
+      </div>
+      <button type="submit" class="button primary">상담 신청하기</button>
+      <p class="preview-note" hidden>미리보기 · 입력 확인만 진행합니다.</p>
+      <p class="form-result" hidden role="status"></p>
+      <p class="form-error" hidden role="alert"></p>
+      <p class="referral-disclosure" hidden>리카 크루 추천 링크입니다. 계약이 성사되면 추천인에게 수수료가 지급될 수 있어요.</p>
+    </form>
+  </template>
+  <datalist id="available-vehicles"></datalist>
 </body>
 </html>
