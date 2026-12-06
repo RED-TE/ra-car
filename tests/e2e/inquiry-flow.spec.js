@@ -42,6 +42,8 @@ const test = base.extend({
     expect(["127.0.0.1", "localhost", "[::1]"]).toContain(new URL(origin).hostname);
     const api = {
       posts: [], reads: [], unexpected: [], errors: [], assetFailures: [],
+      campaignQuotes: [],
+      campaignAvailability: { instant_delivery: {total_models: 0, items: []}, special_deals: {total_models: 0, items: []} },
       offlineCatalog: false, offlineDetail: false, detailGate: null, submitGate: null,
       discovery: false, discoveryReads: 0, discoveryOverride: null,
       receipt: { id: "local-only-receipt", status: "NEW" }, submitStatus: 201,
@@ -76,6 +78,16 @@ const test = base.extend({
           return route.fulfill({ status: 200, headers, json: api.discoveryOverride || {
             contract_version: "discovery_v1", complete: true, total: items.length, revision: "a".repeat(64), items,
           } });
+        }
+        if (method === "GET" && url.pathname === "/api/v1/inventory/campaign-availability") {
+          return route.fulfill({ status: 200, headers, json: api.campaignAvailability });
+        }
+        if (method === "GET" && url.pathname === "/api/v1/vehicles/" && url.searchParams.get("origin") === "domestic") {
+          expect(Object.fromEntries(url.searchParams)).toMatchObject({
+            term: "60", deposit_pct: "0", guarantee_pct: "0", mileage_limit: "10000", product_type: "RENTAL", page: "1",
+          });
+          const total = api.campaignQuotes.length;
+          return route.fulfill({ headers, json: { items: api.campaignQuotes, page: 1, pages: total ? 1 : 0, total } });
         }
         if (method === "GET" && url.pathname === "/api/v1/vehicles/") {
           api.reads.push(url.href);
@@ -175,6 +187,34 @@ test("campaign live branch uses the official request once with a verified receip
     name, phone: "01000000000", privacy_agreed: true, quoted_monthly_payment: null });
   await expect(submit).toBeDisabled();
   await expect(page.locator("#inline-form button")).toBeDisabled();
+});
+
+test("campaign displays only matched rental prices and verified immediate delivery model counts", async ({ page, api }) => {
+  const priced = (id, brand, model, annual_km) => ({
+    id, brand, model_name: model, available_product_types: ["RENTAL"], displayed_product_type: "RENTAL",
+    monthly_payment_product_type: "RENTAL", representative_monthly_price: 321000,
+    price_conditions: { term_months: 60, annual_km, prepayment_pct: 0 },
+  });
+  api.campaignQuotes = [
+    priced("7901f350-40b4-4120-830f-0098c21f01a3", "Kia", "쏘렌토", 10000),
+    priced("2586684f-93dc-4236-9cc6-5c1ab85e2035", "Kia", "스포티지", 20000),
+  ];
+  const ready = [{brand: "기아", model: "쏘렌토"}, ...Array.from({length: 7}, (_, i) => ({brand: "현대", model: `테스트 차량 ${i}`}))];
+  api.campaignAvailability.instant_delivery = { total_models: 9, items: ready };
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto("/inquiry/");
+  await page.locator("#vehicles").scrollIntoViewIfNeeded();
+  await expect(page.getByRole("heading", { name: "특가 차량" })).toBeVisible();
+  await expect(page.locator("#special-message")).toContainText("공개된 특가 차량이 없어요");
+  const general = page.locator("#vehicle-grid");
+  await expect(general.getByRole("button", {name: "쏘렌토 상담 신청"})).toContainText("월 321,000원");
+  await expect(general.getByRole("button", {name: "스포티지 상담 신청"})).toContainText("가격 문의");
+  await expect(page.locator("#instant-count")).toHaveText("9종 · 8종 표시");
+  const instant = page.locator("#instant-grid");
+  await expect(instant.getByRole("button")).toHaveCount(8);
+  await instant.getByRole("button", {name: "쏘렌토 상담 신청"}).click();
+  await expect(page.getByRole("dialog").getByLabel("차종")).toHaveValue("기아 쏘렌토");
+  expect(api.posts).toHaveLength(0);
 });
 
 async function noOverflow(page) {

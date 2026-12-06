@@ -24,8 +24,8 @@
   </aside>
   <nav class="index" aria-label="페이지 바로가기">
     <a href="#guide"><small>01</small> 견적 안내</a>
-    <a href="#vehicles"><small>02</small> 추천 차량 8종</a>
-    <a href="#makers"><small>03</small> 제조사별 차량</a>
+    <a href="#vehicles"><small>02</small> 특가 차량</a>
+    <a href="#instant"><small>03</small> 즉시출고 가능 차량</a>
     <a href="#consult"><small>04</small> 상담 신청</a>
   </nav>
   <div class="page">
@@ -58,16 +58,23 @@
         </div>
       </section>
       <section class="section lineup" id="vehicles" aria-labelledby="vehicle-title">
-        <h2 id="vehicle-title">추천 차량 8종</h2>
-        <p class="section-copy">마음에 드는 차량을 누르면 상담창에 차종이 입력돼요.</p>
-        <div class="vehicle-grid" id="vehicle-grid"></div>
+        <h2 id="vehicle-title">특가 차량</h2>
+        <p class="availability-message" id="special-message" role="status">공개 특가를 확인하고 있어요.</p>
+        <p class="price-basis" id="special-price-basis" hidden>카드의 월 납입료는 아래 장기렌트 기준이며, 특가 적용 금액은 상담에서 안내해요.</p>
+        <div class="vehicle-grid" id="special-grid" hidden></div>
+        <div class="general-quotes">
+          <h3>장기렌트 기준 월 납입료</h3>
+          <p class="price-basis">60개월 · 연 1만 km · 선납금·보증금 0% 기준</p>
+          <div class="vehicle-grid" id="vehicle-grid"></div>
+        </div>
       </section>
-      <section class="section makers" id="makers" aria-labelledby="maker-title">
-        <h2 id="maker-title">제조사별 차량</h2>
-        <div class="filters" id="filters" role="group" aria-label="제조사 선택"></div>
-        <p class="sr-only" id="filter-status" aria-live="polite"></p>
-        <div class="maker-grid" id="maker-grid"></div>
-        <a class="button outline" href="https://recarplan.com/app/">리카 차량 더 보기 <span aria-hidden="true">↗</span></a>
+      <section class="section makers" id="instant" aria-labelledby="instant-title">
+        <h2 id="instant-title">즉시출고 가능 차량</h2>
+        <p class="availability-message" id="instant-message" role="status">출고 가능 차종을 확인하고 있어요.</p>
+        <p class="availability-count" id="instant-count" hidden></p>
+        <p class="price-basis" id="instant-price-basis" hidden>60개월 · 연 1만 km · 선납금·보증금 0% 기준 월 납입료이며, 실제 즉시출고 조건은 상담에서 안내해요.</p>
+        <div class="maker-grid" id="instant-grid" hidden></div>
+        <a class="button outline" href="#consult">출고 일정 문의하기</a>
       </section>
       <section class="section contact" id="consult" aria-labelledby="contact-title">
         <div class="wordmark"><img src="/assets/inquiry-campaign/mark.png" alt="" width="28" height="28"><strong>RE<span>:</span>CAR</strong></div>
@@ -93,6 +100,14 @@
     <p class="dialog-copy">희망 차종과 연락받을 번호를 입력해 주세요.</p>
     <div id="dialog-form"></div>
   </dialog>
+  <template id="vehicle-card">
+    <button type="button" class="vehicle">
+      <span class="vehicle-art"><span class="vehicle-brand"></span><img class="vehicle-image" loading="lazy" decoding="async" alt="" width="320" height="132" hidden></span>
+      <strong class="vehicle-name"></strong>
+      <span class="vehicle-price">월 납입료 확인 중</span>
+      <span class="vehicle-action">상담 신청 <span aria-hidden="true">›</span></span>
+    </button>
+  </template>
   <template id="form-template">
     <form class="inquiry-form" method="post">
       <label class="field"><span>차종</span><input id="lpCarInput" name="vehicle" list="available-vehicles" maxlength="100" autocomplete="off" placeholder="예: 기아 쏘렌토"></label>
