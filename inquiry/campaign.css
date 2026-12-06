@@ -179,9 +179,6 @@ h1,h2,h3,p{margin:0}
 .vehicle-action{display:flex;justify-content:space-between;align-items:center;margin:0 2px;color:#244dbd;font-size:14px;font-weight:750;line-height:1.35}
 .vehicle-action span{font-size:19px}
 .makers{background:#f6f8fb;color:var(--ink)}
-.filters{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:17px 0 15px}
-.filter{border-radius:999px;border:1px solid #d8dfed;min-height:42px;padding:7px 13px;font-size:14px;font-weight:700;background:#fff;color:var(--ink)}
-.filter[aria-pressed="true"]{background:#e7efff;color:#204bcf;border-color:#b8cbff}
 .maker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .makers .outline{width:100%;margin-top:18px}
 .contact{background:linear-gradient(var(--night-2),var(--night))}
@@ -260,3 +257,13 @@ dialog .inquiry-form{margin-top:16px}
 .form-error,.referral-disclosure{border-radius:10px;padding:9px 11px;font-size:13px}
 .form-error{background:#781e34;color:#fff}
 .referral-disclosure{background:#152950;color:#ebf1ff}
+
+.availability-message{margin-top:10px;font-size:15px}
+.general-quotes{margin-top:25px;padding:18px 12px;border-radius:16px;background:#eaf1ff;color:var(--ink)}
+.general-quotes h3{font-size:20px;font-weight:800}
+.general-quotes .vehicle-grid{margin-top:14px;gap:12px 8px}
+.price-basis{max-width:39ch;margin:8px auto;color:inherit;font-size:13px;line-height:1.5}
+.vehicle-price{display:block;margin:0 2px 7px;color:var(--muted);font-size:13px}
+.vehicle-price[data-has-price="true"]{color:#1f4ed8;font-size:17px;font-weight:800}
+.availability-count{width:max-content;max-width:100%;margin:14px auto 10px;padding:8px 16px;border-radius:14px;background:#e6efff;color:#1842b0;font-size:15px}
+.availability-count strong{font-weight:850;font-size:29px;letter-spacing:-.035em}

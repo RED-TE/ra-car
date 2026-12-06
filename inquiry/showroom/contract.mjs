@@ -1,6 +1,7 @@
 import { requestJson, referralCode, safeImage, validPhone } from "../catalog.mjs";
 
 export const LANDING_DEFAULTS = Object.freeze({ term: 36, depositPct: 30, mileage: 20000 });
+export const CAMPAIGN_PRICE_TERMS = Object.freeze({ term: 60, depositPct: 0, mileage: 10000 });
 const KNOWN_REJECTIONS = new Set([400, 401, 403, 404, 405, 410, 413, 415, 422, 429]);
 const positiveAmount = value => typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 const unwrap = value => value && !Array.isArray(value) && Object.hasOwn(value, "data") && Object.hasOwn(value, "meta") ? value.data : value;
@@ -11,31 +12,33 @@ export function isLocalPreview(value) {
     || hostname === "[::1]" || hostname === "::1" || hostname.endsWith(".localhost") || hostname.endsWith(".test");
 }
 
+async function loadLandingRows(request, terms, origin) {
+  const rows = [], ids = new Set();
+  let total, pages;
+  for (let page = 1; page <= (pages ?? 1); page++) {
+    const { term, depositPct, mileage } = terms;
+    const query = new URLSearchParams({ term, deposit_pct: depositPct, guarantee_pct: "0", mileage_limit: mileage, sort: "display_order", product_type: "RENTAL", size: "100", page: String(page) });
+    if (origin) query.set("origin", origin);
+    const result = unwrap(await request(`/api/v1/vehicles/?${query}`));
+    if (!result || !Array.isArray(result.items) || !Number.isInteger(result.total) || result.total < 0 || result.total > 2000
+      || !Number.isInteger(result.pages) || result.pages < 0 || result.pages > 20 || result.page !== page
+      || result.items.length > 100 || (result.total > 0 && !result.pages)
+      || (pages !== undefined && (result.pages !== pages || result.total !== total))) throw new Error("LANDING_CATALOG_INVALID");
+    ({ total, pages } = result);
+    for (const row of result.items) {
+      if (!row || typeof row.id !== "string" || !row.id.trim() || ids.has(row.id)
+        || typeof row.brand !== "string" || !row.brand.trim() || typeof row.model_name !== "string" || !row.model_name.trim()
+        || !Array.isArray(row.available_product_types)) throw new Error("LANDING_CATALOG_INVALID");
+      ids.add(row.id); rows.push(row);
+    }
+  }
+  if (rows.length !== total) throw new Error("LANDING_CATALOG_INCOMPLETE");
+  return rows;
+}
+
 // These are catalog reference prices, never a quote for the answers in the test.
 export async function loadLandingData(request = requestJson) {
-  async function allPages() {
-    const rows = [], ids = new Set();
-    let total, pages;
-    for (let page = 1; page <= (pages ?? 1); page++) {
-      const { term, depositPct, mileage } = LANDING_DEFAULTS;
-      const query = new URLSearchParams({ term, deposit_pct: depositPct, guarantee_pct: "0", mileage_limit: mileage, sort: "display_order", product_type: "RENTAL", size: "100", page: String(page) });
-      const result = unwrap(await request(`/api/v1/vehicles/?${query}`));
-      if (!result || !Array.isArray(result.items) || !Number.isInteger(result.total) || result.total < 0 || result.total > 2000
-        || !Number.isInteger(result.pages) || result.pages < 0 || result.pages > 20 || result.page !== page
-        || result.items.length > 100 || (result.total > 0 && !result.pages)
-        || (pages !== undefined && (result.pages !== pages || result.total !== total))) throw new Error("LANDING_CATALOG_INVALID");
-      ({ total, pages } = result);
-      for (const row of result.items) {
-        if (!row || typeof row.id !== "string" || !row.id.trim() || ids.has(row.id)
-          || typeof row.brand !== "string" || !row.brand.trim() || typeof row.model_name !== "string" || !row.model_name.trim()
-          || !Array.isArray(row.available_product_types)) throw new Error("LANDING_CATALOG_INVALID");
-        ids.add(row.id); rows.push(row);
-      }
-    }
-    if (rows.length !== total) throw new Error("LANDING_CATALOG_INCOMPLETE");
-    return rows;
-  }
-  const items = (await allPages()).filter(row => row.available_product_types.includes("RENTAL")).map(row => {
+  const items = (await loadLandingRows(request, LANDING_DEFAULTS)).filter(row => row.available_product_types.includes("RENTAL")).map(row => {
     return {
       id: row.id, brand: row.brand, model_name: row.model_name,
       segment: typeof row.segment === "string" ? row.segment : "", fuel: typeof row.fuel === "string" ? row.fuel : "",
@@ -47,6 +50,24 @@ export async function loadLandingData(request = requestJson) {
     };
   });
   return { ranked: items };
+}
+
+export async function loadCampaignQuotes(request = requestJson) {
+  const { term, depositPct, mileage } = CAMPAIGN_PRICE_TERMS;
+  const rows = await loadLandingRows(request, CAMPAIGN_PRICE_TERMS, "domestic");
+  return rows.filter(row => row.available_product_types.includes("RENTAL")).map(row => {
+    const conditions = row.price_conditions;
+    const amount = row.representative_monthly_price;
+    const matches = conditions?.term_months === term && conditions?.annual_km === mileage
+      && conditions?.prepayment_pct === depositPct
+      && (conditions.guarantee_pct ?? 0) === 0
+      && row.displayed_product_type === "RENTAL" && row.monthly_payment_product_type === "RENTAL";
+    return {
+      id: row.id, brand: row.brand, model: row.model_name,
+      image: safeImage(row.image_url) || safeImage(row.thumbnail_url),
+      amount: matches && Number.isSafeInteger(amount) && amount > 0 ? amount : null,
+    };
+  });
 }
 
 // An existing home-page selection is an expressed wish, not a priced offer.
