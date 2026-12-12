@@ -76,3 +76,46 @@ test('local server limits routes and forwards only quote fields',async()=>{
   assert.equal(JSON.parse(calls[1].opts.body).extra,undefined)
  }finally{server.close()}
 })
+
+// UI state test without a browser. Inject a small event target and synthetic API responses.
+test('catalog interactions and stale quote protection',async()=>{
+ const elements={},events={},requests=[]
+ const el=s=>elements[s]??={dataset:{},innerHTML:'',textContent:'',value:'',scrollTop:0,selectedOptions:[{textContent:'추천순'}],setAttribute(k,v){this[k]=v},querySelectorAll(){return []},querySelector(){return null},addEventListener(k,f){events[s+k]=f},showModal(){this.open=true},close(){this.open=false;events[s+'close']?.()}}
+ const doc={querySelector:el,querySelectorAll:()=>[],addEventListener(k,f){events[k]=f}}
+ const car={...v,default_vehicle_trim_id:'test-trim'}
+ const trim={id:'test-trim',name:'프레스티지',colors:[{id:'blue',name:'블루',type:'exterior'}],options:[{id:'comfort',name:'컴포트'}]}
+ const fetch=async(url,opts)=>{
+  if(url.endsWith('quotes/instant'))return new Promise(resolve=>requests.push({body:JSON.parse(opts.body),resolve}))
+  if(url.includes('/vehicles/test-car?'))return Response.json({...car,trims:[trim]})
+  return Response.json({items:[car],page:1,total:1,pages:1})
+ }
+ const ctx=vm.createContext({URL,URLSearchParams,fetch,location:{protocol:'http:',search:''},document:doc,window:{addEventListener(){}},setTimeout,clearTimeout,AbortController})
+ const run=s=>vm.runInContext(s,ctx)
+ const click=dataset=>events.click({target:{closest:()=>({dataset})}})
+ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+ run(data+'\n'+code)
+ await delay(10)
+ await click({k:'brand',value:'기아'})
+ assert.match(el('#grid').innerHTML,/쏘렌토/)
+ await click({open:'0'})
+ await click({opt:'0'})
+ await click({side:'exterior',n:'0'})
+ for(const [term,n] of [['term','48'],['km','20000'],['prepayment','10']])await click({term,n})
+ await delay(360)
+ assert.equal(requests.length,1)
+ assert.equal(requests[0].body.selection.selected_option_ids[0],'comfort')
+ assert.equal(requests[0].body.selection.exterior_color_id,'blue')
+ requests[0].resolve(Response.json({data:verified}))
+ await delay(10)
+ assert.match(el('#quote').innerHTML,/478,100/)
+ await click({term:'term',n:'36'})
+ assert.doesNotMatch(el('#quote').innerHTML,/478,100/)
+ await delay(360)
+ await click({term:'term',n:'60'})
+ requests[1].resolve(Response.json({data:verified}))
+ await delay(10)
+ assert.doesNotMatch(el('#quote').innerHTML,/478,100/)
+ await click({act:'ask'})
+ assert.match(el('#askBody').innerHTML,/term=60/)
+ await click({act:'back'});await click({act:'dismiss'})
+})

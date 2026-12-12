@@ -384,7 +384,7 @@ function rentalLink(v,c,search){
     const target=edit||state
     target[d.k]=d.value===target[d.k]?'':d.value;target.limit=12
     if(edit)filterSheet();else render()
-    const next=$(edit?'#panel [data-k]':'#rail [data-k]').find(b=>b.dataset.k===d.k&&b.dataset.value===d.value);next?.focus({preventScroll:true});return
+    const next=$$(edit?'#panel [data-k]':'#rail [data-k]').find(b=>b.dataset.k===d.k&&b.dataset.value===d.value);next?.focus({preventScroll:true});return
    }
    if(d.slide!=null){slide=+d.slide;banner();return}
    if(d.open!=null)return openVehicle(activeRows()[+d.open])
