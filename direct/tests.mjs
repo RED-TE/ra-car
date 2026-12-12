@@ -7,8 +7,8 @@ const get = name => fs.readFileSync(new URL(name,import.meta.url),'utf8')
 const data = get('catalog.js')
 const code = get('direct.js')
 const source=code.slice(0,code.indexOf(' const $=q=>document'))
-const core=vm.runInNewContext(data+'\n'+source+'\n;({catalog,filterRows,priceBand,samples,key,activeTrims,instantBody,quoteAmount,rentalLink,normalizeRow})',{URL,URLSearchParams})
-const {catalog,filterRows,priceBand,samples,key,activeTrims,instantBody,quoteAmount,rentalLink,normalizeRow}=core
+const core=vm.runInNewContext(data+'\n'+source+'\n;({catalog,filterRows,priceBand,samples,key,activeTrims,instantBody,quoteAmount,normalizeRow})',{URL,URLSearchParams})
+const {catalog,filterRows,priceBand,samples,key,activeTrims,instantBody,quoteAmount,normalizeRow}=core
 const v={id:'test-car',brand:'Kia',model_name:'쏘렌토',segment:'SUV',fuel:'HYBRID',displayed_product_type:'RENTAL',monthly_payment_product_type:'RENTAL',available_product_types:['RENTAL'],representative_monthly_price:512340,monthly_payment:9999999}
 const row=normalizeRow(v,'RENTAL')
 const c={term:48,km:20000,prepayment:10,trim:{id:'test-trim'},options:[{id:'comfort'}],exterior:{id:'blue'}}
@@ -53,11 +53,11 @@ test('selection and price provenance',()=>{
  assert.equal(quoteAmount({data:verified},body).price,478100)
  for(const bad of [{term:60},{product_type:'LEASE'},{vehicle_id:'v'},{vehicle_trim_id:'v'},{guarantee:10},{prepayment_pct:0},{mileage_limit:10000},{monthly_payment:0},{price_provenance:null},{condition_verified_monthly_payment:1},{normalized_selection:{...body.selection,selected_option_ids:[]}},{normalized_selection:{...body.selection,exterior_color_id:'other'}}]) assert.equal(quoteAmount({...verified,...bad},body),null)
 })
-test('only known inquiry and attribution parameters transfer',()=>{
- const url=new URL(rentalLink(row,c,'?utm_source=test&phone=010&ref=RC-TEST12'))
- assert.equal(url.hostname,'recarplan.com')
- assert.equal(url.pathname,'/inquiry/steps.html')
- for(const [k,value] of Object.entries({brand:'기아',model:'쏘렌토',term:'48',mileage:'20000',prepayment:'10',deposit:'0',product:'RENTAL',utm_source:'test',ref:'RC-TEST12',phone:null}))assert.equal(url.searchParams.get(k),value)
+test('demo has no production identity or contact handoff',()=>{
+ const html=get('index.html')
+ assert.match(html,/<title>DEMO/)
+ assert.doesNotMatch(html+code+data,/RE:CAR|리카|tel:|open\.kakao|\/inquiry\/|inquiry-campaign|<form/i)
+ assert.ok(!html.includes('id="side"'))
 })
 test('local server limits routes and forwards only quote fields',async()=>{
  const calls=[]
@@ -80,7 +80,7 @@ test('local server limits routes and forwards only quote fields',async()=>{
 // UI state test without a browser. Inject a small event target and synthetic API responses.
 test('catalog interactions and stale quote protection',async()=>{
  const elements={},events={},requests=[]
- const el=s=>elements[s]??={dataset:{},innerHTML:'',textContent:'',value:'',scrollTop:0,selectedOptions:[{textContent:'추천순'}],setAttribute(k,v){this[k]=v},querySelectorAll(){return []},querySelector(){return null},addEventListener(k,f){events[s+k]=f},showModal(){this.open=true},close(){this.open=false;events[s+'close']?.()}}
+ const el=s=>elements[s]??={dataset:{},innerHTML:'',textContent:'',value:'',scrollTop:0,scrollIntoView(){},selectedOptions:[{textContent:'추천순'}],setAttribute(k,v){this[k]=v},querySelectorAll(){return []},querySelector(){return null},addEventListener(k,f){events[s+k]=f},showModal(){this.open=true},close(){this.open=false;events[s+'close']?.()}}
  const doc={querySelector:el,querySelectorAll:()=>[],addEventListener(k,f){events[k]=f}}
  const car={...v,default_vehicle_trim_id:'test-trim'}
  const trim={id:'test-trim',name:'프레스티지',colors:[{id:'blue',name:'블루',type:'exterior'}],options:[{id:'comfort',name:'컴포트'}]}
@@ -95,7 +95,16 @@ test('catalog interactions and stale quote protection',async()=>{
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
  run(data+'\n'+code)
  await delay(10)
+ await click({slide:'1'})
+ assert.match(el('#banner').innerHTML,/GV70/)
  await click({k:'brand',value:'기아'})
+ await click({pick:'0'})
+ await click({act:'compare'})
+ assert.equal(run('compared.size'),1)
+ assert.match(el('#panel').innerHTML,/512,340/)
+ await click({drop:'0'})
+ assert.equal(run('compared.size'),0)
+ assert.equal(el('#sheet').open,false)
  assert.match(el('#grid').innerHTML,/쏘렌토/)
  await click({open:'0'})
  await click({opt:'0'})
@@ -116,6 +125,7 @@ test('catalog interactions and stale quote protection',async()=>{
  await delay(10)
  assert.doesNotMatch(el('#quote').innerHTML,/478,100/)
  await click({act:'ask'})
- assert.match(el('#askBody').innerHTML,/term=60/)
+ assert.match(el('#askBody').innerHTML,/60개월/)
+ assert.doesNotMatch(el('#askBody').innerHTML,/href|478,100/)
  await click({act:'back'});await click({act:'dismiss'})
 })

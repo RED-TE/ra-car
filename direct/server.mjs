@@ -75,7 +75,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  site.on('error',err=>{console.error(err.code==='EADDRINUSE'?'This port is in use. Close the previous server or change PORT.':err.message);process.exitCode=1})
  site.listen(port,'127.0.0.1',()=>{
    const url='http://127.0.0.1:'+site.address().port+'/'
-   console.log('RE:CAR '+url+'  |  Press Ctrl+C to stop.')
+   console.log('DEMO '+url+'  |  Press Ctrl+C to stop.')
    if(process.platform==='win32'&&process.argv.includes('--open'))execFile('explorer.exe',[url],{windowsHide:true},()=>{})
  })
 }

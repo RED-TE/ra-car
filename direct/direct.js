@@ -105,31 +105,19 @@ function quoteAmount(response,body){
  const scoped=estimate?.verified===true&&estimate.version==='selection_terms_estimate_v1'&&estimate.quote_kind==='ESTIMATE'&&estimate.product_type===body.product_type&&estimate.monthly_payment===r.monthly_payment&&estimate.selection_fingerprint===r.selection_fingerprint&&estimate.source_revision===market.source_revision&&estimate.unverified_conditions?.length===1&&estimate.unverified_conditions[0]==='guarantee'&&market.unknown_reasons?.length===1&&market.unknown_reasons[0]==='SOURCE_GUARANTEE_UNRECORDED'&&['vehicle','trim','options','colors','term','annual_km','prepayment_pct'].every(k=>estimate.verification_scope?.includes(k))
  return exact||scoped?{price:r.monthly_payment,scoped:!exact}:null
 }
-function rentalLink(v,c,search){
- const target=new URL('https://recarplan.com/inquiry/'+(v?'steps.html':''))
- const params=new URLSearchParams(search)
- for(const [k,val] of params){
-   if(params.getAll(k).length===1&&val.length<=2048&&(/^(utm_[a-z_]+|gclid|fbclid|msclkid|n_[a-z_]+|NaPm)$/.test(k)||k==='ref'&&/^RC-[A-Z0-9]{4,16}$/i.test(val)))target.searchParams.set(k,val)
- }
- if(v&&v.product==='RENTAL')for(const [k,value] of Object.entries({brand:v.brand,model:v.name,product:'RENTAL',term:c.term,mileage:c.km,prepayment:c.prepayment,deposit:0}))target.searchParams.set(k,value)
- return target.href
-}
  const $=q=>document.querySelector(q),$$=q=>Array.from(document.querySelectorAll(q))
  const dialog=$('#sheet'),panel=$('#panel'),contact=$('#contact'),search=$('#search')
  const icons={
  heart:'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z',
- menu:'M3 5h18M3 12h18M3 19h18',search:'M16.5 16.5 21 21M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
- chat:'M21 11.5a8.8 8.8 0 0 1-9 8.5c-1.6 0-3-.3-4.3-.9L3 21l1.4-4.6A8.1 8.1 0 0 1 3 11.5a9 8.5 0 0 1 18 0ZM8 11.5h.1M12 11.5h.1M16 11.5h.1',
- headset:'M3 14v-3a9 9 0 1 1 18 0v6a5 5 0 0 1-5 5h-4M3 12h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM21 12h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2',
+ right:'m9 6 6 6-6 6',left:'m15 6-6 6 6 6',check:'M4 12l5 5L20 6',plus:'M12 5v14M5 12h14',
+ compare:'M3 4h6v16H3zM15 4h6v16h-6z',
+ search:'M16.5 16.5 21 21M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
  close:'M6 6l12 12M6 18 18 6',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',reset:'M3 4v6h6M3 10a9 9 0 1 1 1 7',
  sliders:'M4 6h8m4 0h4M4 18h4m4 0h8M16 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M12 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
  sort:'M3 6h14M3 12h10M3 18h6M18 11v9m-3-3 3 3 3-3',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
- bolt:'M14 2 4 14h7l-1 8 10-12h-7z',leaf:'M20 3c-6 4-17-1-17 10a8 8 0 0 0 8 8c10 0 10-11 9-18ZM3 21 15 10',
- phone:'M22 16.9v3a2 2 0 0 1-2.18 2A20 20 0 0 1 2.1 4.18 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.72l.8 3A2 2 0 0 1 9.4 9L8 10.5a16 16 0 0 0 5.5 5.5l1.5-1.4a2 2 0 0 1 2.3-.5l3 .8a2 2 0 0 1 1.7 2Z',
- car:'M3 11l2.5-6h13l2.5 6v8h-3v-2H6v2H3zM3 11h18M6 14h2m8 0h2'
  }
  const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`
- const storageKey='recar-direct-saved-1'
+ const storageKey='demo-car-saved-2'
  let saved=new Set()
  try{let ids=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(ids))saved=new Set(ids.filter(id=>typeof id==='string'))}catch{}
  const blank={q:'',brand:'',band:'',cat:'',fuel:'',sort:'rank',saved:false,limit:12}
@@ -142,15 +130,20 @@ function rentalLink(v,c,search){
   if(!sources.length)return '<span class="muted">사진 준비 중</span>'
   return `<img class="car" src="${safe(sources[0])}" alt="${safe(title(v))}" data-alt-src="${safe(JSON.stringify(sources.slice(1)))}">`
  }
- const gift=[
-  ['전기차 장기렌트','테슬라 Model Y','Model Y','tesla','73'],
-  ['가족을 위한 넉넉한 공간','카니발 하이브리드','카니발','family-suv','31'],
-  ['수입차 리스','BMW 5 Series','5 Series','bmw','72']
+ const features=[
+  {name:'아이오닉 5',label:'현대',desc:'전기 SUV',pic:'52'},
+  {name:'GV70',label:'제네시스',desc:'중형 SUV',pic:'70'},
+  {name:'쏘렌토',label:'기아',desc:'중형 SUV',pic:'28'}
  ]
  function banner(){
-  const s=gift[slide]
-  $('#banner').innerHTML=`<button data-act="promo" aria-label="${s[1]} 견적 보기"><img class="hero-img" src="${IMAGES["hero"+slide]||imagesBase+"assets/hero-"+s[3]+".png"}" alt="" data-cut="${s[4]}"><span class="hero-text"><small>${s[0]}</small><strong>${s[1]}</strong></span><span class="hero-foot">견적 보기</span></button>`
-  $('#pagination').innerHTML=gift.map((s,i)=>`<button aria-label="${s[1]} 배너" data-slide="${i}" ${attr(i===slide)}><span></span></button>`).join('')
+  const f=features[slide],n=features.length
+  $('#banner').innerHTML=`<button class="feature f${slide}" data-act="promo" aria-label="${f.label} ${f.name} 장기렌트 상세 보기">
+    <img class="hero-img" src="${IMAGES['hero'+slide]}" alt="" data-cut="${f.pic}">
+    <span class="featureText"><span class="eyebrow">${f.label} <em></em> ${f.desc}</span>
+    <strong>${f.name}</strong><span class="featureCTA">차량 살펴보기 ${icon('right')}</span></span></button>`
+  $('#pagination').innerHTML=`<span class="meter"><b>0${slide+1}</b><span style="--p:${(slide+1)/n*100}%"></span>0${n}</span>
+    <button data-slide="${(slide+n-1)%n}" aria-label="이전 추천 차량">${icon('left')}</button>
+    <button data-slide="${(slide+1)%n}" aria-label="다음 추천 차량">${icon('right')}</button>`
  }
  function activeRows(){
    if(!state.saved)return rows
@@ -170,23 +163,54 @@ function rentalLink(v,c,search){
  function filterSheet(){
    panel.innerHTML=filters(edit)+`<div class="stickyApply"><button class="primary" data-act="apply">${filterRows(activeRows(),edit,saved).length}개 차량 보기</button></div>`
  }
+ const compared=new Map()
+ const priceLabel=v=>v.price?`<small>월</small> ${money(v.price)}${v.sample?'<span class="sample">예시</span>':''}`:'금액 미확인'
+ const specs=v=>[v.cat==='기타'?'':v.cat,v.fuel==='전기·수소'?(/수소|넥쏘/.test(v.name)?'수소':'전기'):v.fuel].filter(Boolean).map(safe).join(' · ')
  function card(v){
-  const electric=v.fuel==='전기·수소',hybrid=v.fuel==='하이브리드'
-  const badges=[hybrid?`<span class="badge green">${icon('leaf')}하이브리드</span>`:electric?`<span class="badge electric">${icon('bolt')}${/수소|넥쏘/.test(v.name)?'수소차':'전기차'}</span>`:v.fuel?`<span class="badge">${safe(v.fuel)}</span>`:'']
-  if(v.cat!=='기타')badges.push(`<span class="badge">${safe(v.cat)}</span>`)
-  if(state.saved)badges.push(`<span class="badge">${labels[v.product]}</span>`)
-  const index=activeRows().indexOf(v)
-  return `<article><button class="card" data-open="${index}" aria-label="${safe(title(v))} ${labels[v.product]} 견적 보기"><span class="photo">${logo(v.brand)}${img(v)}</span>
-  <span class="carName">${safe(displayName(v))}</span>
-  <span class="meta">${v.price?'60개월 · 연 10,000km':'희망 조건 선택'}</span>
-  <span class="money">${v.price?`<small>월</small> ${money(v.price)}${v.sample?'<span class="sample">예시</span>':''}`:'견적 확인'}</span>
-  <span class="markers">${badges.join('')}</span></button>
-  <button class="like" data-like="${index}" aria-label="${safe(title(v))} 찜" ${attr(saved.has(key(v)))}>${icon('heart')}</button></article>`
+  const i=activeRows().indexOf(v),label=safe(title(v)),picked=compared.has(key(v))
+  return `<article>
+    <button class="card" data-open="${i}" aria-label="${label} ${labels[v.product]} 견적 보기">
+      <span class="make">${safe(v.brand)}${state.saved?' · '+labels[v.product]:''}</span>
+      <strong class="carName">${safe(displayName(v))}</strong>
+      <span class="photo">${img(v)}</span>
+      <span class="meta">${specs(v)}</span>
+      <span class="money">${priceLabel(v)}</span>
+    </button>
+    <button class="like" data-like="${i}" aria-label="${label} 찜" ${attr(saved.has(key(v)))}>${icon('heart')}</button>
+    <button class="pick" data-pick="${i}" aria-label="${label} 비교" ${attr(picked)}>${icon(picked?'check':'plus')}${picked?'선택됨':'비교'}</button>
+   </article>`
+ }
+ function toggleCompare(v){
+  if(!v)return
+  const k=key(v)
+  if(compared.has(k))compared.delete(k)
+  else if(compared.size>=3){flash('최대 3대까지 비교할 수 있어요. 비교함에서 차량을 빼 주세요.');return}
+  else compared.set(k,v)
+  render()
+ }
+ function showComparison(){
+  const list=[...compared.values()]
+  if(!list.length)return sheet('비교함','guideSheet',`<div class="empty">${icon('compare')}<h3>비교할 차량을 담아 보세요</h3><p class="muted">차량의 ‘+ 비교’를 누르면 최대 3대까지 함께 볼 수 있어요.</p><button class="primary" data-act="find">차량 찾기</button></div>`)
+  const row=(name,fn)=>`<div class="comparisonRow"><div>${name}</div>${list.map((v,i)=>`<div>${fn(v,i)}</div>`).join('')}</div>`
+  sheet('차량 비교 · '+list.length+' / 3','comparison',`<p class="muted">60개월 · 연 1만 km · 선납금 0% 기준입니다. 예시 금액은 2026년 5월 자료입니다.</p>
+   <div class="matrix" style="--n:${list.length}">
+    ${row('모델',(v,i)=>`<button class="remove" data-drop="${i}" aria-label="${safe(title(v))} 비교에서 빼기">${icon('close')}</button><button class="inspect" data-inspect="${i}">${img(v)}<small>${safe(v.brand)}</small><b>${safe(displayName(v))}</b></button>`)}
+    ${row('상품',v=>labels[v.product])}
+    ${row('차종',v=>safe(v.cat))}${row('연료',v=>safe(v.fuel||'미확인'))}
+    ${row('월 납입금',v=>`<strong>${priceLabel(v)}</strong>`)}
+   </div><div class="compareFoot"><button class="outline" data-act="find">${list.length===3?'목록으로':'차량 더 담기'}</button></div>`)
+ }
+ function quickTypes(){
+  const distinct=new Set(activeRows().map(v=>v.cat))
+  if(state.cat)distinct.add(state.cat)
+  const options=['','SUV','세단','경차','승합·RV','기타'].filter(v=>!v||distinct.has(v))
+  return options.map(v=>`<button data-k="cat" data-value="${v}" ${attr(state.cat===v)}>${v||'전체'}</button>`).join('')
  }
  function render(){
-  const matches=filterRows(activeRows(),state,saved),busy=dataState==='pending',chosen=keys.filter(k=>state[k])
+  const matches=filterRows(activeRows(),state,saved),chosen=keys.filter(k=>state[k])
   $('nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.product===state.product&&!state.saved))
-  $('#rail').innerHTML=filters(state)
+  $('#rail').innerHTML=quickTypes()
+  $('#compareBtn b').textContent=compared.size
   $('#hearts').setAttribute('aria-pressed',state.saved)
   $('#hearts b').hidden=!saved.size
   $('#hearts b').textContent=saved.size
@@ -196,30 +220,31 @@ function rentalLink(v,c,search){
   $('#sortLabel').textContent=$('#sort').selectedOptions[0].textContent
   if(search.value!==state.q)search.value=state.q
   $('.search button').hidden=!state.q
-  $('#chosen').innerHTML=chosen.map(k=>`<button class="pill" data-k="${k}" data-value="">${safe(state[k])}${icon('close')}</button>`).join('')+(state.saved?`<button class="pill" data-act="saved">찜한 차량${icon('close')}</button>`:'')
-  $('#count').innerHTML=busy?'차량 조회 중':`${state.saved?'찜한 차량':state.q||chosen.length?'검색 결과':'전체 차량'} <b>${matches.length}</b>`
-  $('#context').innerHTML=busy?'':(dataState==='example'?'예시 가격 · 최신 목록 확인 중':dataState==='offline'&&!state.saved?'저장된 예시 가격 · 2026년 5월<button data-act="retry">다시 조회</button>':state.saved?'': '60개월 · 연 1만 km · 선납금 0%')
-  $('#grid').innerHTML=busy?'<div class="visuallyLoading"><div class="photo"></div><span></span><span></span></div>'.repeat(8):matches.length?matches.slice(0,state.limit).map(card).join(''):`<div class="empty">${icon(state.saved?'heart':'search')}<h3>${state.saved&&!saved.size?'찜한 차량이 없습니다':'조건에 맞는 차량이 없습니다'}</h3><p class="muted">${state.saved&&!saved.size?'마음에 드는 차량의 하트를 눌러보세요.':'검색어나 필터를 변경해 보세요.'}</p><button class="outline" data-act="reset">전체 차량 보기</button></div>`
-  $('#more').hidden=busy||state.limit>=matches.length
+  $('#chosen').innerHTML=chosen.filter(k=>k!=='cat').map(k=>`<button class="pill" data-k="${k}" data-value="">${safe(state[k])}${icon('close')}</button>`).join('')+(state.saved?`<button class="pill" data-act="saved">찜한 차량${icon('close')}</button>`:'')
+  $('#count').innerHTML=(state.saved?'찜한 차':state.q||chosen.length?'검색 결과':'전체 차량')+' <b>'+matches.length+'</b>대'
+  $('#context').innerHTML=dataState==='example'?'예시 가격 · 최신 목록 조회 중':dataState==='offline'&&!state.saved?'2026년 5월 예시 <button data-act="retry">다시 조회</button>':'60개월 · 연 1만 km · 선납금 0%'
+  $('#grid').innerHTML=matches.length?matches.slice(0,state.limit).map(card).join(''):`<div class="empty">${icon(state.saved?'heart':'search')}<h3>${state.saved&&!saved.size?'찜한 차량이 없습니다':'조건에 맞는 차량이 없습니다'}</h3><p class="muted">${state.saved&&!saved.size?'마음에 드는 차량의 하트를 눌러보세요.':'검색어나 필터를 변경해 보세요.'}</p><button class="outline" data-act="reset">전체 차량 보기</button></div>`
+  $('#more').hidden=state.limit>=matches.length
   $('#more').innerHTML=`차량 더 보기 ${Math.min(matches.length,state.limit)} / ${matches.length} ${icon('down')}`
-  $('#notice').textContent=busy?'':(dataState==='offline'||matches.some(v=>v.sample)?'예시는 리카의 2026년 5월 자료입니다. 현재 계약 가능한 견적은 상담에서 확인해 주세요. ':'')+'목록은 60개월, 연 1만 km, 선납금 0% 기준 참고 금액입니다. 트림과 옵션, 보증금, 재고 및 계약 시점에 따라 월 납입금이 달라질 수 있습니다. 사진은 대표 이미지입니다.'
+  $('#notice').textContent=(dataState==='offline'||matches.some(v=>v.sample)?'예시 금액은 2026년 5월 자료입니다. ':'')+'목록은 60개월, 연 1만 km, 선납금 0% 기준 참고 금액입니다. 트림과 옵션, 보증금, 재고 및 계약 시점에 따라 월 납입금이 달라질 수 있습니다. 사진은 대표 이미지입니다.'
  }
  async function loadProduct(product,refresh=false){
   const seq=++sequence
   state.product=product
   if(refresh)productCache.delete(product)
   if(!productCache.has(product)){
-   const portable=location.protocol==='file:'
-   rows=portable?samples.filter(v=>v.product===product):[]
-   dataState=portable?'example':'pending';render()
+   rows=samples.filter(v=>v.product===product)
+   dataState='example';render()
    let next
    try{next={rows:await catalog(product,request),status:'ok'}}
    catch{next={rows:samples.filter(v=>v.product===product),status:'offline'}}
    if(seq!==sequence)return
-   if(active?.v?.sample && next.status==='ok'){
+   if(next.status==='ok'){
+    for(const v of next.rows)if(compared.has(key(v)))compared.set(key(v),v)
+    if(active?.v?.sample&&active.v.product===product){
      const match=next.rows.find(v=>key(v)===key(active.v))
-     if(match)active.problem='최신 목록을 받았습니다. 창을 닫고 같은 차량을 다시 선택해 주세요.'
-     if(match)detailUI()
+     if(match)openVehicle(match,{term:active.term,km:active.km,prepayment:active.prepayment})
+    }
    }
    productCache.set(product,next)
   }
@@ -244,7 +269,7 @@ function rentalLink(v,c,search){
    if(!dialog.open)dialog.showModal()
    dialog.scrollTop=0
  }
- const detailName=t=>t?.display_name||t?.name||'트림 상담'
+ const detailName=t=>t?.display_name||t?.name||'기본 트림'
  const optionRows=t=>(Array.isArray(t?.options)?t.options:[]).filter(o=>o&&o.id&&(o.name||o.display_name)&&o.is_available!==false)
  const colorRows=(t,side)=>(Array.isArray(t?.colors)?t.colors:[]).filter(c=>c?.id&&c.name&&c.type===side&&c.is_available!==false)
  function line(t,branch){
@@ -269,14 +294,14 @@ function rentalLink(v,c,search){
     </div><div class="terms">${termGrid('term','계약 기간',[36,48,60],v=>v+'개월')}${termGrid('km','연간 주행거리',[10000,20000,30000],v=>v/10000+'만 km')}${termGrid('prepayment','선납금',[0,10,20,30],v=>v+'%')}
     <p class="muted" style="margin-top:11px">보증금 0% 기준으로 조회합니다.</p>
     <div id="quote" class="quote" role="status"></div><p class="muted">월 납입금은 재고, 심사 결과, 계약 시점에 따라 달라질 수 있습니다.</p>
-    <div class="actionline"><button data-act="saveDetail" aria-label="이 차량 찜하기" class="like-in outline" ${attr(saved.has(key(v)))}>${icon('heart')}</button><button class="primary" data-act="ask">이 조건으로 상담하기</button></div></div></div>`
+    <div class="actionline"><button data-act="saveDetail" aria-label="이 차량 찜하기" class="like-in outline" ${attr(saved.has(key(v)))}>${icon('heart')}</button><button class="primary" data-act="ask">선택 조건 요약</button></div></div></div>`
    if($('.variants'))$('.variants').scrollTop=scroll
    dialog.scrollTop=current
    updateQuote()
  }
- async function openVehicle(v){
+ async function openVehicle(v,terms={}){
    if(!v)return
-   const a=active={v,term:60,km:10000,prepayment:0,options:[],trims:[],trim:null,exterior:null,interior:null,loading:!v.sample,seq:0,problem:v.sample?'예시 차량입니다. 트림과 옵션은 실시간 조회 후 선택할 수 있습니다.':''}
+   const a=active={v,term:60,km:10000,prepayment:0,...terms,options:[],trims:[],trim:null,exterior:null,interior:null,loading:!v.sample,seq:0,problem:v.sample?'예시 차량입니다. 트림과 옵션은 실시간 조회 후 선택할 수 있습니다.':''}
    sheet(title(v),'detail')
    detailUI()
    if(v.sample)return
@@ -287,20 +312,21 @@ function rentalLink(v,c,search){
      if(!d||d.id!==v.id||d.is_published===false||d.available_product_types&&!d.available_product_types.includes(v.product))throw Error('vehicle')
      a.trims=activeTrims(d)
      a.trim=a.trims.find(t=>t.id===d.default_vehicle_trim_id)||a.trims[0]||null
-     if(!a.trim)a.problem='현재 선택 가능한 트림은 상담을 통해 확인해 주세요.'
-   }catch{a.problem='상세 정보를 불러오지 못했습니다. 상담에서 트림과 옵션을 확인해 주세요.'}
+     if(!a.trim)a.problem='현재 선택할 수 있는 트림이 없습니다.'
+   }catch{a.problem='상세 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'}
    if(active===a){a.loading=false;detailUI()}
  }
  function updateQuote(){
    const c=active,seq=++c.seq,box=$('#quote'),v=c.v
    clearTimeout(c.timer)
    c.controller?.abort()
-   c.estimate=null
+   c.estimate=null;c.reference=null;c.scoped=false
    const baseline=c.term===60&&c.km===10000&&!c.prepayment&&!c.options.length&&!c.exterior&&!c.interior&&(!c.trim||c.trim.id===v.defaultTrim)
    const unavailable=()=>{
      if(baseline&&v.price){
-       box.innerHTML=`<small>${v.sample?'2026년 5월 예시':'차량 대표가'}</small><strong>월 ${money(v.price)}</strong><p>${v.sample?'현재 견적은 상담에서 확인해 주세요.':'선택한 트림의 견적은 별도 확인이 필요합니다.'}</p>`
-     }else box.innerHTML='<small>선택 조건 월 납입금</small><strong>상담 시 확인</strong><p>이 조건의 검증된 금액을 확인할 수 없습니다.</p>'
+       c.reference=v.price
+       box.innerHTML=`<small>${v.sample?'2026년 5월 예시':'차량 대표가'}</small><strong>월 ${money(v.price)}</strong><p>${v.sample?'예시 금액은 현재 견적과 다를 수 있습니다.':'선택한 트림의 견적은 별도 확인이 필요합니다.'}</p>`
+     }else box.innerHTML='<small>선택 조건 월 납입금</small><strong>금액 미확인</strong><p>이 조건의 검증된 금액을 확인할 수 없습니다.</p>'
    }
    if(!c.trim){unavailable();return}
    box.innerHTML='<small>예상 월 납입금</small><strong>견적 조회 중</strong><p>선택하신 조건을 확인하고 있습니다.</p>'
@@ -312,7 +338,7 @@ function rentalLink(v,c,search){
        if(active!==c||seq!==c.seq)return
        const price=quoteAmount(response,body)
        if(!price){unavailable();return}
-       c.estimate=price.price
+       c.estimate=price.price;c.scoped=price.scoped
        box.innerHTML=`<small>예상 월 납입금</small><strong>월 ${money(price.price)}</strong><p>${c.term}개월 · 연 ${c.km/10000}만 km · 선납금 ${c.prepayment}%${price.scoped?' · 보증금 별도 확인':''}</p>`
      }catch{if(active===c&&seq===c.seq)unavailable()}
    },300)
@@ -336,18 +362,21 @@ function rentalLink(v,c,search){
    detailUI()
  }
  function ask(){
-   const c=active,v=c?.v,rental=(v?.product||state.product)==='RENTAL'
-   const summary=v?[title(v)+' · '+labels[v.product],c.trim&&detailName(c.trim),[c.exterior?.name,c.interior?.name,...c.options.map(detailName)].filter(Boolean).join(', '),`${c.term}개월 · 연 ${c.km/10000}만 km · 선납금 ${c.prepayment}% · 보증금 0%`,c.estimate&&'예상 월 납입금 '+money(c.estimate)].filter(Boolean).join('\n'):''
-   $('#askBody').innerHTML=`${v?`<div class="conditions"><div id="wish">${safe(summary)}</div><button data-act="copy" class="copy">조건 복사</button></div>`:''}
-    ${rental?`<a class="primary" target="_blank" rel="noopener" href="${safe(rentalLink(v,c,location.search))}">리카에서 상담 신청</a><p class="muted" style="margin:12px 0 16px">${v?'차량과 이용 조건을 전달합니다. 트림과 색상은 신청 화면에서 다시 확인해 주세요. 추가 옵션은 조건을 복사해 상담사에게 알려주세요.':'리카 공식 페이지에서 연락처를 입력하면 상담을 신청할 수 있습니다.'}</p>`:`<p class="muted">${v?'조건을 복사해 카카오톡에 붙여 넣거나 전화로 알려주세요.':'희망 차량과 주행거리를 알려주시면 리스 상담을 받으실 수 있습니다.'}</p>`}
-    <a class="linebtn" href="https://open.kakao.com/o/s7SanMki" target="_blank" rel="noopener noreferrer">${icon('chat')}카카오톡 상담<span>리카 담당자</span></a><a class="linebtn" href="tel:01065731038">${icon('phone')}전화 상담<span>010-6573-1038</span></a>`
+   const c=active
+   if(!c)return
+   const v=c.v
+   const summary=['DEMO · '+title(v)+' · '+labels[v.product],c.trim&&detailName(c.trim),[c.exterior?.name,c.interior?.name,...c.options.map(detailName)].filter(Boolean).join(', '),`${c.term}개월 · 연 ${c.km/10000}만 km · 선납금 ${c.prepayment}% · 보증금 0%`,c.estimate?'예상 월 납입금 '+money(c.estimate)+(c.scoped?' (보증금 조건 미확인)':''):c.reference?(v.sample?'2026년 5월 예시 ':'대표가 ')+'월 '+money(c.reference):'선택 조건의 월 납입금 미확인'].filter(Boolean).join('\n')
+   $('#askBody').innerHTML=`<div class="conditions"><div id="wish">${safe(summary)}</div></div><p class="muted">체험용 요약입니다. 상담이나 계약은 접수되지 않습니다.</p><button data-act="copy" class="primary">조건 복사</button>`
    contact.showModal()
  }
  function guide(){
-   sheet('이용안내','guideSheet',`<div class="guidecopy"><details open><summary>어떻게 견적을 비교하나요?</summary><p>상품과 제조사를 고르고 월 납입금, 차량 종류, 연료로 범위를 좁혀 보세요. 차량을 누르면 이용 기간과 연간 주행거리, 선납금을 조정할 수 있어요.</p></details>
-   <details><summary>목록 가격과 상세 견적은 왜 다른가요?</summary><p>목록은 60개월, 연 1만 km, 선납금 0% 기준의 대표 금액입니다. 상세 화면은 선택한 트림, 옵션, 색상과 이용 조건으로 월 납입금을 다시 조회합니다. 예시 표시는 과거 자료입니다.</p></details>
-   <details><summary>찜한 차량은 어디서 보나요?</summary><p>사진 위의 하트를 누른 후 상단 하트에서 확인하세요. 저장은 현재 브라우저에서만 유지되며 브라우저 설정에 따라 초기화될 수 있습니다.</p></details>
-   <details><summary>상담 신청은 어떻게 하나요?</summary><p>장기렌트는 원하는 차량의 상세 화면에서 상담을 누른 뒤 리카 공식 페이지에서 신청합니다. 리스는 조건을 복사하고 카카오톡 또는 전화로 문의해 주세요.</p></details></div><button data-act="ask" class="primary" style="width:100%">간편상담</button>`)
+   sheet('DEMO 이용 가이드','guideSheet',`<div class="guidecopy"><details open><summary>차량을 어떻게 비교하나요?</summary><p>장기렌트 또는 자동차 리스를 선택한 뒤 차량의 ‘+ 비교’를 눌러 보세요. 비교함에서 두 상품을 합쳐 최대 3대의 월 납입금과 사양을 볼 수 있습니다. 모델명을 누르면 상세 화면으로 이동합니다.</p></details>
+   <details><summary>월 납입금은 어떤 기준인가요?</summary><p>목록은 60개월, 연 1만 km, 선납금 0% 기준입니다. 상세 화면에서 트림과 이용 조건을 바꾸면 해당 조건으로 견적을 조회합니다. 연결이 어려울 때는 2026년 5월 자료에 ‘예시’를 표시하며 선택 조건에 맞는 가격을 임의로 계산하지 않습니다.</p></details>
+   <details><summary>찜한 차량과 비교함은 어디에 저장되나요?</summary><p>하트를 누른 차량은 현재 브라우저에 저장됩니다. 비교함은 페이지를 새로 열면 비워집니다.</p></details>
+   <details><summary>실제 상담이 접수되나요?</summary><p>데모에서는 차량과 견적을 조회하고 선택 조건을 복사할 수 있습니다. 연락처를 받거나 상담을 신청하는 기능은 없습니다.</p></details></div>`)
+ }
+ function browse(){
+  $('#browse').scrollIntoView({block:'start'})
  }
  async function showSaved(){
    const on=!state.saved
@@ -363,17 +392,14 @@ function rentalLink(v,c,search){
  }
  async function switchProduct(product){
    Object.assign(state,blank)
-   slide=product==='LEASE'?2:0;banner()
    await loadProduct(product)
  }
- async function promo(){
-   const entry=gift[slide],p=slide===2?'LEASE':'RENTAL'
-   Object.assign(state,blank)
-   await loadProduct(p)
-   if(state.product!==p)return
-   const target=rows.find(v=>norm(title(v)).includes(norm(entry[1])))||rows.find(v=>norm(v.name).includes(norm(entry[2])))
-   if(target){openVehicle(target);return}
-   state.q=entry[2];render()
+ function promo(){
+   const f=features[slide]
+   const candidates=productCache.get('RENTAL')?.rows||samples.filter(v=>v.product==='RENTAL')
+   const target=candidates.find(v=>norm(displayName(v))===norm(f.name))||candidates.find(v=>norm(v.name).includes(norm(f.name)))
+   if(!target){flash('현재 조회 가능한 차량이 없습니다.');return}
+   openVehicle(target)
  }
  async function action(e){
    const el=e.target.closest('button')
@@ -386,15 +412,29 @@ function rentalLink(v,c,search){
     if(edit)filterSheet();else render()
     const next=$$(edit?'#panel [data-k]':'#rail [data-k]').find(b=>b.dataset.k===d.k&&b.dataset.value===d.value);next?.focus({preventScroll:true});return
    }
-   if(d.slide!=null){slide=+d.slide;banner();return}
+   if(d.pick!=null)return toggleCompare(activeRows()[+d.pick])
+   if(d.drop!=null){
+    toggleCompare([...compared.values()][+d.drop])
+    if(compared.size)showComparison();else dialog.close()
+    return
+   }
+   if(d.inspect!=null)return openVehicle([...compared.values()][+d.inspect])
+   if(d.slide!=null){
+    const which=el.getAttribute?.('aria-label')
+    slide=+d.slide;banner()
+    if(which)$('#pagination [aria-label="'+which+'"]')?.focus({preventScroll:true})
+    return
+   }
    if(d.open!=null)return openVehicle(activeRows()[+d.open])
    if(d.like!=null)return like(activeRows()[+d.like])
    if(d.trim!=null||d.term||d.opt!=null||d.side)return changeDetail(d)
    switch(d.act){
-    case 'home':window.scrollTo(0,0);return switchProduct('RENTAL')
+    case 'home':slide=0;banner();window.scrollTo(0,0);return switchProduct('RENTAL')
     case 'guide':return guide()
-    case 'saved':return showSaved()
-    case 'menu':return sheet('전체 메뉴','allmenu',`<button class="linebtn" data-product="RENTAL">${icon('car')}신차 장기렌트</button><button class="linebtn" data-product="LEASE">${icon('car')}자동차 리스</button><button class="linebtn" data-act="guide">${icon('grid')}이용안내</button><button class="linebtn" data-act="ask">${icon('chat')}간편상담</button><a class="linebtn" href="https://recarplan.com/" target="_blank" rel="noopener">리카 홈페이지</a>`)
+    case 'saved':browse();return showSaved()
+    case 'browse':return browse()
+    case 'compare':return showComparison()
+    case 'find':dialog.close();return browse()
     case 'ask':return ask()
     case 'top':return window.scrollTo({top:0,behavior:'smooth'})
     case 'promo':return promo()
@@ -426,7 +466,6 @@ function rentalLink(v,c,search){
        const text=document.createElement('span');text.textContent='사진 준비 중';text.className='muted';target.replaceWith(text)
      }else target.hidden=true
    },true)
-   $('#symbol').src=IMAGES.mark
    $$('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon))
    document.addEventListener('click',action)
    search.addEventListener('input',()=>{state.q=search.value;state.limit=12;render()})

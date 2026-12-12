@@ -255,9 +255,8 @@ const ASSET_PATHS = {
   "포르쉐": "assets/danawa/brands/포르쉐/logo.png",
   "랜드로버": "assets/danawa/brands/랜드로버/logo.png",
   "쉐보레": "assets/danawa/brands/쉐보레/logo.png",
-  "mark": "assets/inquiry-campaign/mark.png",
-  "hero0": "assets/danawa/vehicles/테슬라/Model Y/gallery/01_모델 Y L.jpg",
-  "hero1": "assets/danawa/vehicles/기아/카니발/gallery/01_2026 카니발 하이리무진.jpg",
-  "hero2": "assets/danawa/vehicles/BMW/5 Series/gallery/01_2024 530e M 스포츠.jpg"
+  "hero0": "assets/danawa/vehicles/현대/아이오닉 5/gallery/01_2025ㅣ더 뉴 아이오닉 5.jpg",
+  "hero1": "assets/danawa/vehicles/제네시스/GV70/gallery/04_2026ㅣGV70.jpg",
+  "hero2": "assets/danawa/vehicles/기아/쏘렌토/gallery/01_2026 쏘렌토.jpg"
 };
 const IMAGES = Object.fromEntries(Object.entries(ASSET_PATHS).map(([k,path])=>[k,'../'+encodeURI(path)]));
