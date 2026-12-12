@@ -1,11 +1,13 @@
 // Run with node direct/server.mjs. No keys, cookies or customer information are used.
 import http from 'node:http'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { extname } from 'node:path'
+import { execFile } from 'node:child_process'
 import { runInNewContext } from 'node:vm'
 
-const source = file => readFileSync(new URL(file, import.meta.url), 'utf8')
+const root = new URL(existsSync(new URL('./dist/index.html',import.meta.url))?'./dist/':'./',import.meta.url)
+const source = file => readFileSync(new URL(file,root), 'utf8')
 const assets = runInNewContext(source('catalog.js') + '\n;typeof ASSET_PATHS==="object" ? Object.values(ASSET_PATHS) : []')
 const allowed = new Set(assets.map(p => '/'+p))
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg'}
@@ -69,5 +71,11 @@ export function createServer(transport=fetch) {
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const port=Number(process.env.PORT||5634)
- createServer().listen(port,'127.0.0.1',()=>console.log('RE:CAR http://127.0.0.1:'+port+'/'))
+ const site=createServer()
+ site.on('error',err=>{console.error(err.code==='EADDRINUSE'?'This port is in use. Close the previous server or change PORT.':err.message);process.exitCode=1})
+ site.listen(port,'127.0.0.1',()=>{
+   const url='http://127.0.0.1:'+site.address().port+'/'
+   console.log('RE:CAR '+url+'  |  Press Ctrl+C to stop.')
+   if(process.platform==='win32'&&process.argv.includes('--open'))execFile('explorer.exe',[url],{windowsHide:true},()=>{})
+ })
 }
