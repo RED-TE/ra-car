@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2563ed">
+<meta name="description" content="리카에서 국산차와 수입차의 장기렌트·리스 월 납입금을 비교하고 원하는 트림과 이용 조건으로 견적을 확인하세요.">
+<title>RE:CAR  |  신차 장기렌트·리스 비교</title>
+<link rel="icon" href="https://recarplan.com/assets/inquiry-campaign/mark.png">
+<link rel="preconnect" href="https://api.recarplan.com">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="./direct.css">
+</head><body>
+<header><div class="wrap bar">
+<button class="wordmark" data-act="home" aria-label="리카 홈"><img id="symbol" alt=""><b>RE:CAR</b></button>
+<nav aria-label="상품"><button data-product="RENTAL" aria-pressed="true">장기렌트</button><button data-product="LEASE" aria-pressed="false">자동차 리스</button></nav>
+<div class="utility"><button data-act="guide" class="guide">이용안내</button><button id="hearts" data-act="saved" aria-pressed="false" aria-label="찜한 차량"><i data-icon="heart"></i><span>찜한 차량</span><b hidden>0</b></button><button class="quick" data-act="ask"><i data-icon="chat"></i>간편상담</button><button data-act="menu" aria-label="전체 메뉴" class="menu"><i data-icon="menu"></i></button></div>
+</div></header>
+<main class="wrap catalog">
+<h1 class="sr">리카 신차 장기렌트·리스 차량 찾기</h1>
+<aside id="side">
+<section id="promos" aria-label="추천 차량"><div id="banner"></div><div id="pagination"></div></section>
+<div id="rail"></div>
+</aside>
+<section id="browse" aria-label="차량 목록">
+<div class="tools">
+<div class="search"><i data-icon="search"></i><input id="search" autocomplete="off" placeholder="차량명 또는 브랜드를 검색해 보세요" aria-label="차량명 또는 브랜드 검색" maxlength="80"><button hidden type="button" aria-label="검색어 지우기" data-act="clear"><i data-icon="close"></i></button></div>
+<button id="openFilters" data-act="filter"><i data-icon="sliders"></i>필터<b hidden></b></button>
+</div>
+<div class="summary"><h2 id="count" aria-live="polite"></h2><span id="context"></span><label class="sort"><i data-icon="sort"></i><span id="sortLabel">추천순</span><i data-icon="down"></i><select id="sort" aria-label="정렬 순서"><option value="rank">추천순</option><option value="low">낮은 가격순</option><option value="high">높은 가격순</option><option value="name">이름순</option></select></label></div>
+<div id="chosen"></div><div id="grid" class="grid"></div>
+<button id="more" data-act="more" class="more" hidden></button>
+<p id="notice" class="muted"></p>
+</section>
+</main>
+<footer><div class="wrap foot"><div><strong>RE:CAR</strong><p>리카오토플랜　 대표 조홍철　 사업자등록번호 325-60-00844</p><p>경기도 부천시 원미구 신흥로 40, 709호</p>
+<div class="links"><a href="https://recarplan.com/terms.html" target="_blank" rel="noopener">이용약관</a><a href="https://recarplan.com/privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><button data-act="guide">이용안내</button></div></div>
+<div class="phone">리카 고객센터<a href="tel:01065731038">010-6573-1038</a></div></div></footer>
+<div class="float"><button hidden id="top" data-act="top" aria-label="맨 위로"><i data-icon="up"></i></button><button class="help" data-act="ask" aria-label="간편상담 열기"><i data-icon="headset"></i></button></div>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="dialogHead"><h2 id="sheetTitle">차량 상세</h2><button aria-label="닫기" data-act="dismiss"><i data-icon="close"></i></button></div><div id="panel"></div></dialog>
+<dialog id="contact" aria-labelledby="askTitle"><div class="dialogHead"><h2 id="askTitle">간편상담</h2><button aria-label="상담 닫기" data-act="back"><i data-icon="close"></i></button></div><div id="askBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>차량을 검색하고 견적을 확인하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+<script src="./catalog.js"></script>
+<script src="./direct.js"></script>
+</body></html>
